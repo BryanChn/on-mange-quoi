@@ -1,6 +1,6 @@
 # Journal de bord
 
-État du projet au **2026-11-27**, pour reprendre dans une nouvelle session sans rien perdre.
+État du projet au **2026-11-28**, pour reprendre dans une nouvelle session sans rien perdre.
 À lire avec `CLAUDE.md` (règles du projet), `docs/schema.md` (base de données) et `docs/backlog.md` (idées hors MVP).
 
 ## Reprendre ici
@@ -9,12 +9,9 @@
 
 #### ⏭️ Prochaine session : ce qui reste à faire
 
-Tout est mergé et en ligne (#122 à #173) : migrations jusqu'à `shopping_aisle_backfill`, mise à jour EAS du 27/11 à 22 h (runtime `bebbdad…`, l'APK `63ec05ef` la reçoit, aucun nouvel APK nécessaire). Claude écrit tout, je relis les PR ; il lance `db:push` et `npm run update` quand je le lui demande (migration d'abord, JavaScript ensuite). Au travail : 5G (le Wi-Fi bloque le serveur).
+Tout est mergé et en ligne (#122 à #176) : migrations jusqu'à `shopping_aisle_backfill`, mise à jour EAS du 28/11 (commit `a6b7c69`, runtime `bebbdad…`, l'APK `63ec05ef` la reçoit, aucun nouvel APK nécessaire). Claude écrit tout, je relis les PR ; il lance `db:push` et `npm run update` quand je le lui demande (migration d'abord, JavaScript ensuite). Au travail : 5G (le Wi-Fi bloque le serveur).
 
-**0. En premier : « Écrire une recette » (retour du 27/11, 22 h 40)**
-- **Hiérarchie brouillonne** : on ne distingue pas un titre de section (« Ingrédients », « Étapes »), un libellé de champ et un texte d'aide (« Choisis un aliment proposé… »). Tout a presque la même taille et la même couleur, et les sections se suivent sans respiration.
-- **À faire** : une vraie échelle (titre de section > libellé > aide en `caption` pâle), des sections espacées (`spacing.xl` entre sections, `spacing.sm` dans une section), les « facultatif » en retrait. Maquette avant de coder, comme pour les autres écrans.
-- **Même bug que les feuilles (#170)** : le bouton fixé en bas « Enregistrer la recette » passe sous la barre Android à 3 boutons. Réutiliser la vraie hauteur de la barre (`initialWindowMetrics`, voir `use-sheet-bottom-inset.ts`) et vérifier les autres écrans avec une barre en bas (recette, vote, mode cuisine, courses).
+**0. Fait le 28/11 : « Écrire une recette »** (#175, #176), validé sur le téléphone. Il reste à tester : le message d'erreur au-dessus d'« Enregistrer » (nom vidé, enregistrer depuis le bas) et la confirmation du retrait (un seul bouton principal).
 
 **1. Tester sur le téléphone ce qui est sorti le 27/11 au soir**
 - Courses : rayons en accordéon (« 2/5 », un rayon fini se replie avec une coche verte), emoji des rayons, bouton ⋯ et fiche Article (le bouton « Enregistrer » au-dessus de la barre), « Ordre des rayons », un article inconnu rangé grâce à Ciqual.
@@ -49,11 +46,43 @@ Plus tard : filtres par régime et difficulté, peu calorique, protéines (V2) ;
 
 **Données de test dans le vrai foyer Maison** (ajoutées le 26/11, à retirer quand je veux) : 5 recettes (Pot-au-feu, Gratin dauphinois, Quiche lorraine, Soupe de légumes, Chili con carne) reliées à Ciqual, leurs photos et celle de ma Bolognaise (Wikimedia Commons : Quiche, Chili, Bolognaise en CC0 ; Pot-au-feu CC BY-SA 4.0 Tsaag Valren, Gratin CC BY-SA 3.0 Ludovic Péron, Soupe CC BY-SA 2.0 Scott Teresi : ne jamais les reprendre dans les recettes de base ni sur les stores), et 5 votes clos datés du 16 au 22/11 (insérés déclencheurs coupés : aucune notification). Retrait : supprimer les recettes depuis l'app ; les votes : `delete from vote_sessions where group_id = '3e055308-…' and created_at < '2026-11-23'` (après accord).
 
-**4. Avant les stores** (backlog) : inchangé, voir la session du 25/11 ; plus les points 1 à 4 du tableau de l'audit ci-dessus.
+**4. Les stores, en trois phases** (plan du 28/11, démarches reportées à quand j'aurai l'élan). Google Play : un compte **personnel** créé après le 13/11/2023 doit faire un test fermé avec **12 testeurs inscrits sans interruption pendant 14 jours** avant de demander la production (vérifié le 28/11 dans l'aide de la Play Console). Les nouvelles apps doivent cibler **Android 16 (API 36)** à partir du 31/08/2026 : à vérifier sur le premier build de production.
+
+| Phase | Contenu |
+| --- | --- |
+| **A. Pour ouvrir le test fermé** | 1. Compte Play Console (https://play.google.com/console/signup, compte `omq.app@gmail.com`, type personnel, 25 $, vérification d'identité de plusieurs jours : à lancer en premier). 2. **Projet Supabase de production** séparé du dev (décidé le 28/11 : pas de données de testeurs mêlées à nos essais). 3. Profil de build `production` (AAB, version automatique, canal `production`), avec Sentry, les en-têtes de sécurité et le retrait de `reset-project` dans ce même build. 4. Pages web publiques : politique de confidentialité avec le nom du responsable, demande de suppression de compte. 5. **Compte vérificateur** : les vérificateurs de Google ne reçoivent pas le code par email. Plan : une adresse dédiée (`omq.app+review@gmail.com`) avec un mot de passe ; taper exactement cette adresse affiche un champ mot de passe ; le mot de passe seulement dans la Play Console ; un foyer de démonstration. 6. Fiche du store (icône 512, bannière 1024×500, captures, textes), « Sécurité des données », classification, public cible. |
+| **B. Pendant les 14 jours** | Suivi des crashs (Sentry), canal de retours des testeurs, corrections par mise à jour EAS, revue des notifications et explication avant la demande d'autorisation, finitions du design. |
+| **C. Avant la production** | CAPTCHA, signaler ou bloquer, nom de domaine et service d'envoi d'emails, code de connexion valable 10 min au lieu de 1 h (`mailer_otp_exp` = 3600), coûts à l'échelle, modèle économique, version anglaise (décidé le 28/11 : bêta en français seulement). |
+
+**Sécurité Auth vérifiée le 28/11** (config du projet en ligne, lecture seule par l'API de gestion) : « Confirm email » est actif (`mailer_autoconfirm = false`), donc personne ne peut créer de compte avec mot de passe sans prouver son email. En local, la confirmation est coupée (normal pour développer). **À tester en local avant le compte vérificateur** : un compte créé avec mot de passe et non confirmé, puis la vraie personne se connecte par code ; le mot de passe de départ marche-t-il encore ? (risque de prise de compte anticipée, *pre-account takeover*).
 
 **5. Indicateur** : requête `private.feu_vert` le lundi 30/11.
 
 **6. Petit outil** : installer `ffmpeg` (`sudo apt install ffmpeg`) pour que Claude puisse lire mes vidéos d'écran.
+
+#### 🗓️ Session du 2026-11-28 : « Écrire une recette », tests graphiques, plan des stores
+
+| PR | Contenu |
+| --- | --- |
+| #174 | Journal : courses par rayon, aide, audit du 27/11 |
+| #175 | **« Écrire une recette » refait** (maquette https://claude.ai/artifact/Fib37nyL3VH8SykZG4Bvf2) : `FormSection` (titre Bricolage 22, compteur, « Facultatif », aide en caption), l'essentiel d'abord puis l'astuce et « Pour le carnet », la photo depuis l'encart, « Enregistrer » dans un sticky footer masqué pendant la saisie ; `useSheetBottomInset` devient `useBottomInset`, plus `useIsKeyboardVisible` (`useSyncExternalStore`) ; même marge pour la recette, le mode cuisine et les courses |
+| #176 | Tests graphiques : l'erreur s'affiche au-dessus d'« Enregistrer » (elle était hors de vue), le footer est masqué pendant la confirmation du retrait, « Retirer cette recette ? » si le nom est vide |
+| (cette PR) | Journal et outil de captures `e2e/captures/` |
+
+**Captures de l'app connectée** : `bash e2e/captures/run.sh` (Supabase local démarré). Il exporte l'app web vers la base locale, crée un jeu de données (deux membres, un foyer, une recette, un vote, des courses), pose la session dans `localStorage` et capture les écrans en clair et en sombre dans `e2e/captures/shots/` (ignoré par Git), avec deux cas : l'erreur du nom et la confirmation du retrait. Si le Chromium de Playwright manque : `CHROMIUM_PATH=~/.cache/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell`.
+
+**Décisions du jour**
+- **Maquette validée** pour « Écrire une recette » : plus épurée. Trois niveaux de texte qui ne se confondent plus, 32 px entre les sections.
+- **Stores** : on suit la roadmap, en trois phases (voir « Reprendre ici », point 4). Base de production séparée, bêta en français seulement. Démarches reportées.
+
+**Pièges trouvés le 2026-11-28**
+- **Marge basse d'Android** : juste sur les écrans normaux (capture de l'écran de vote sur mon téléphone, barre à 3 boutons), **0 seulement dans les form sheets**. Inutile de passer tous les écrans sur `useBottomInset`.
+- **Sticky footer** : il remplace un bouton qui défilait avec la page. Penser à ce qui était à côté de l'ancien bouton : le message d'erreur (hors de vue en haut) et la confirmation de retrait (deux boutons principaux).
+- **Clavier et `useSyncExternalStore`** : sur iOS, `keyboardWillShow` arrive avant que `Keyboard.isVisible()` change ; garder l'état venu de l'événement. Sur le web, `Keyboard.isVisible()` vaut toujours `false`.
+- **Captures web** : une ScrollView est une `div` qui défile, `fullPage` ne la voit pas (faire défiler la div). Les emoji s'affichent en carrés (pas de police emoji dans Chromium headless) et un champ multiligne ne grandit pas : défauts du test, pas de l'app. Pas de barre Android dans un navigateur.
+- **`Alert` sur Android** : trois boutons au plus ; avec quatre choix, on retire « Annuler » et on ferme en touchant à côté (`cancelable`).
+- **Type narrowing** : dans un bloc rendu seulement si `deleteStep === "idle"`, TypeScript refuse `deleteStep === "deleting"` (comparaison toujours fausse, code mort).
+- **Lire la config Auth en ligne sans dashboard** : `curl -H "Authorization: Bearer $(cat ~/.supabase/access-token)" https://api.supabase.com/v1/projects/<ref>/config/auth`, en n'affichant que les clés utiles (jamais le jeton).
 
 #### 🗓️ Session du 2026-11-27 (fin de soirée) : courses par rayon, aide, audit complet
 
