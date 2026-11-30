@@ -10,6 +10,7 @@ import {
   addShoppingItem,
   clearCheckedItems,
   fetchAisleSettings,
+  fetchShoppingEssentials,
   fetchShoppingHistory,
   fetchShoppingList,
   removeShoppingItem,
@@ -246,7 +247,11 @@ describe("les rayons", () => {
     await signInAs(alice);
     const { chosen } = await fetchAisleSettings(foyerId);
     await removeShoppingItem(bougies.id);
-    const again = await addShoppingItem(foyerId, { label: "  BALLONS ", quantity: "" }, chosen);
+    const again = await addShoppingItem(
+      foyerId,
+      { label: "  BALLONS ", quantity: "" },
+      { chosen, essentials: new Map() },
+    );
     assert.equal(again.aisle, "maison_hygiene");
   });
 
@@ -305,10 +310,40 @@ describe("les rayons", () => {
     await signInAs(alice);
     const couches = await addShoppingItem(foyerId, { label: "Couches", quantity: "" });
     assert.equal(couches.isImportant, false);
-    await setShoppingItemImportant(couches.id, true);
+    await setShoppingItemImportant(couches, true);
 
     await signInAs(bea);
     const list = await fetchShoppingList(foyerId);
     assert.equal(list.find((item) => item.id === couches.id)?.isImportant, true);
+    // L'étoile se pose seulement par la fonction : un update direct est refusé.
+    const { error } = await supabase
+      .from("shopping_items")
+      .update({ is_important: false })
+      .eq("id", couches.id);
+    assert.ok(error);
+  });
+
+  test("un indispensable rangé puis rajouté garde son étoile (le foyer s'en souvient)", async () => {
+    await emptyList();
+    await signInAs(alice);
+    const lait = await addShoppingItem(foyerId, { label: "Lait", quantity: "" });
+    await setShoppingItemImportant(lait, true);
+    await setShoppingItemChecked(lait.id, true);
+    await clearCheckedItems(foyerId);
+
+    // Bea le rajoute la semaine suivante, écrit autrement : l'étoile revient.
+    await signInAs(bea);
+    const essentials = await fetchShoppingEssentials(foyerId);
+    assert.equal(essentials.get("lait"), "Lait");
+    const again = await addShoppingItem(
+      foyerId,
+      { label: " LAIT ", quantity: "" },
+      { chosen: new Map(), essentials },
+    );
+    assert.equal(again.isImportant, true);
+
+    // Bea retire l'étoile : le foyer l'oublie.
+    await setShoppingItemImportant(again, false);
+    assert.equal((await fetchShoppingEssentials(foyerId)).size, 0);
   });
 });
