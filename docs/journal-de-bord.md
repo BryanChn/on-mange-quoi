@@ -1,6 +1,6 @@
 # Journal de bord
 
-État du projet au **2026-11-28**, pour reprendre dans une nouvelle session sans rien perdre.
+État du projet au **2026-11-30**, pour reprendre dans une nouvelle session sans rien perdre.
 À lire avec `CLAUDE.md` (règles du projet), `docs/schema.md` (base de données) et `docs/backlog.md` (idées hors MVP).
 
 ## Reprendre ici
@@ -9,9 +9,14 @@
 
 #### ⏭️ Prochaine session : ce qui reste à faire
 
-Tout est mergé et en ligne (#122 à #176) : migrations jusqu'à `shopping_aisle_backfill`, mise à jour EAS du 28/11 (commit `a6b7c69`, runtime `bebbdad…`, l'APK `63ec05ef` la reçoit, aucun nouvel APK nécessaire). Claude écrit tout, je relis les PR ; il lance `db:push` et `npm run update` quand je le lui demande (migration d'abord, JavaScript ensuite). Au travail : 5G (le Wi-Fi bloque le serveur).
+Tout est mergé et en ligne (#122 à #181) : migrations jusqu'à `shopping_essentials`, mise à jour EAS du 30/11 (commit `4b1a71e`, runtime `bebbdad…`, l'APK `63ec05ef` la reçoit, aucun nouvel APK nécessaire). Claude écrit tout, je relis les PR ; il lance `db:push` et `npm run update` quand je le lui demande (migration d'abord, JavaScript ensuite). Au travail : 5G (le Wi-Fi bloque le serveur).
 
-**0. Fait le 28/11 : « Écrire une recette »** (#175, #176), validé sur le téléphone. Il reste à tester : le message d'erreur au-dessus d'« Enregistrer » (nom vidé, enregistrer depuis le bas) et la confirmation du retrait (un seul bouton principal).
+**0. À tester : la liste de courses du 30/11** (#178 à #181)
+- **Indispensables retenus** : étoiler un article, le cocher, « Ranger la liste » ; il revient sous « Il manque » dans « Ajouter », étoilé quand on le rajoute. Renommer un indispensable : l'ancien nom n'est plus proposé.
+- **Feuille « Ajouter »** (bouton flottant en bas à droite) : tuiles (un toucher ajoute, un autre annule), « 500 g farine » + Entrée, un article déjà dans la liste, un article déjà coché (« Remettre à acheter »), un nom inconnu (« Choisir le rayon »). À juger : le clavier fermé à l'ouverture, 12 habituels au plus.
+- **Nom barré** au milieu des lettres (il avait l'air souligné), **récap** « Courses faites ! » quand tout est coché, puis « Ranger la liste ». À juger : pas de durée au-delà de 3 h.
+
+**0 bis. Fait le 28/11 : « Écrire une recette »** (#175, #176), validé sur le téléphone. Il reste à tester : le message d'erreur au-dessus d'« Enregistrer » (nom vidé, enregistrer depuis le bas) et la confirmation du retrait (un seul bouton principal).
 
 **1. Tester sur le téléphone ce qui est sorti le 27/11 au soir**
 - Courses : rayons en accordéon (« 2/5 », un rayon fini se replie avec une coche verte), emoji des rayons, bouton ⋯ et fiche Article (le bouton « Enregistrer » au-dessus de la barre), « Ordre des rayons », un article inconnu rangé grâce à Ciqual.
@@ -59,6 +64,29 @@ Plus tard : filtres par régime et difficulté, peu calorique, protéines (V2) ;
 **5. Indicateur** : requête `private.feu_vert` le lundi 30/11.
 
 **6. Petit outil** : installer `ffmpeg` (`sudo apt install ffmpeg`) pour que Claude puisse lire mes vidéos d'écran.
+
+#### 🗓️ Session du 2026-11-30 : liste de courses refaite après mes tests
+
+| PR | Contenu |
+| --- | --- |
+| #178 | **Indispensables retenus par le foyer** (migration `shopping_essentials`) : l'étoile était posée sur la ligne et disparaissait quand l'article revenait. Table `(group_id, label_key, label)`, fonction `set_shopping_item_important` (seule porte : `update (is_important)` retiré), reprise des étoiles existantes (3 en ligne) |
+| #179 | **Feuille « Ajouter »** (maquette https://claude.ai/artifact/3d4wbA5CQYBW2c8i9HGtco, comme Bring! et Todoist) : bouton flottant, un champ qui cherche et crée (quantité en tête, `parseShoppingEntry`), tuiles à l'emoji du rayon, indispensables qui manquent en tête. Titre « Ma liste de courses » |
+| #180 | Bouton « Ajouter » à 48 (il couvrait « Ordre des rayons »), liens du bas à gauche |
+| #181 | Nom barré au milieu des minuscules (`onTextLayout`), récap « Courses faites ! » (`shoppingRecap`) et « Ranger la liste » |
+
+**Décisions du jour**
+- **L'étoile décrit « le lait chez nous »**, pas une ligne de la liste (*entity vs value object*) : retenue par nom, comme le rayon.
+- **Ajouter est un moment à part** : en magasin, la liste prend tout l'écran ; l'ajout s'ouvre dans une feuille. Le champ Qté disparaît : « 500 g farine » (nombre en tête seulement, « Coca 0 » garde son nom).
+- **Récap sans prix** : nombre d'articles, durée, qui a pris quoi. Les dépenses restent en V4.
+
+**Pièges trouvés le 2026-11-30**
+- **`npm run db:types` avec Docker arrêté** écrase `database.types.ts` avec le message d'erreur (le `>` crée le fichier même en cas d'échec). Remettre le fichier avec `git restore`.
+- **Sans Docker, la CI teste quand même** : migrations appliquées sur un Supabase neuf, tests d'intégration. Les types de la base s'écrivent alors à la main, au format généré.
+- **Relancer toute la vérification après le dernier changement** : `npm test` (qui vérifie aussi les types de `tests/integration`) avait tourné avant le changement de signatures ; la CI a vu les appels oubliés.
+- **Test d'intégration** : ne compter que ce que le test a créé (un indispensable laissé par le test précédent faussait le compte).
+- **Typed routes** : `.expo/types/router.d.ts` n'est pas suivi par Git et se régénère au lancement d'Expo ; une nouvelle route y manque jusque-là (`tsc` refuse le lien).
+- **Trait d'un texte barré à la main** : le milieu de la boîte du texte n'est pas le milieu des lettres sur Android (marge de police) ; mesurer avec `onTextLayout`.
+- **Bouton flottant** : il passe sur le contenu pendant le défilement ; rien d'important centré dans sa zone, et une marge en bas de la liste pour la fin du défilement.
 
 #### 🗓️ Session du 2026-11-28 : « Écrire une recette », tests graphiques, plan des stores
 
