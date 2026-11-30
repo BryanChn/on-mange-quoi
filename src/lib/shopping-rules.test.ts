@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import {
   buildSuggestions,
+  matchesQuery,
   cleanShoppingInput,
   clockLabel,
   aisleFromCiqualGroup,
@@ -109,11 +110,50 @@ test("suggestions : les plus fréquents d'abord, avec la dernière quantité ; r
   ];
   const current = [{ ...item("x", "2026-11-24T10:00:00Z"), label: "oeufs" }];
   assert.deepEqual(buildSuggestions(history, current), [
-    { label: "Lait", quantity: "2" },
-    { label: "Beurre", quantity: null },
-    { label: "Pain", quantity: null },
+    { label: "Lait", quantity: "2", isImportant: false },
+    { label: "Beurre", quantity: null, isImportant: false },
+    { label: "Pain", quantity: null, isImportant: false },
   ]);
-  assert.equal(buildSuggestions(history, [], 2).length, 2);
+  assert.equal(buildSuggestions(history, [], { max: 2 }).length, 2);
+});
+
+test("suggestions : les indispensables qui manquent en tête, même jamais rangés", () => {
+  const history = [
+    { label: "Lait", quantity: "2", clearedAt: "2026-11-10T18:00:00Z" },
+    { label: "Lait", quantity: "2", clearedAt: "2026-11-17T18:00:00Z" },
+    { label: "Pain", quantity: null, clearedAt: "2026-11-20T18:00:00Z" },
+  ];
+  const essentials = new Map([
+    ["pain", "Pain"],
+    ["cafe", "Café"],
+    ["beurre", "Beurre"],
+  ]);
+  const current = [{ ...item("x", "2026-11-24T10:00:00Z"), label: "beurre" }];
+  assert.deepEqual(buildSuggestions(history, current, { essentials }), [
+    { label: "Pain", quantity: null, isImportant: true },
+    { label: "Café", quantity: null, isImportant: true },
+    { label: "Lait", quantity: "2", isImportant: false },
+  ]);
+});
+
+test("suggestions : la saisie filtre, un mot du nom suffit", () => {
+  const history = [
+    { label: "Lait", quantity: null, clearedAt: "2026-11-10T18:00:00Z" },
+    { label: "Pâte à lasagnes", quantity: null, clearedAt: "2026-11-11T18:00:00Z" },
+    { label: "Pain", quantity: null, clearedAt: "2026-11-12T18:00:00Z" },
+  ];
+  const labels = (query: string) =>
+    buildSuggestions(history, [], { query }).map((suggestion) => suggestion.label);
+  assert.deepEqual(labels("LA"), ["Pâte à lasagnes", "Lait"]);
+  assert.deepEqual(labels("pât"), ["Pâte à lasagnes"]);
+  assert.deepEqual(labels("  "), ["Pain", "Pâte à lasagnes", "Lait"]);
+  assert.deepEqual(labels("chocolat"), []);
+});
+
+test("matchesQuery : début du nom ou d'un mot, accents ignorés", () => {
+  assert.equal(matchesQuery("Crème fraîche", "fraich"), true);
+  assert.equal(matchesQuery("Jus d’orange", "orange"), true);
+  assert.equal(matchesQuery("Lait", "ait"), false);
 });
 
 test("clockLabel : « 19 h 40 », « 9 h 05 »", () => {

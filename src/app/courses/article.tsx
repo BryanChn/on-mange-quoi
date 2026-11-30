@@ -18,6 +18,7 @@ import {
 import {
   AISLE_LABELS,
   findDuplicate,
+  normalizeLabel,
   SHOPPING_AISLES,
   SHOPPING_LABEL_MAX_LENGTH,
   SHOPPING_QUANTITY_MAX_LENGTH,
@@ -79,8 +80,14 @@ export default function ShoppingItemSheet() {
       if (aisle !== params.aisle) {
         await setShoppingItemAisle({ id: params.itemId, label: name }, aisle);
       }
-      if (isImportant !== initialImportant) {
-        await setShoppingItemImportant(params.itemId, isImportant);
+      // Le foyer retient l'étoile par nom : un indispensable renommé (faute corrigée) oublie
+      // l'ancien nom, sinon il serait proposé pour toujours.
+      const isKeyChanged = normalizeLabel(name) !== normalizeLabel(params.label);
+      if (initialImportant && isKeyChanged) {
+        await setShoppingItemImportant({ id: params.itemId, label: params.label }, false);
+      }
+      if (isImportant !== initialImportant || (isImportant && isKeyChanged)) {
+        await setShoppingItemImportant({ id: params.itemId, label: name }, isImportant);
       }
       hapticAdded();
       // La liste se recharge en reprenant la main (useFocusEffect).

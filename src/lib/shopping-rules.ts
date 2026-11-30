@@ -73,20 +73,34 @@ export function findDuplicate(
 // Un article rangé par « Retirer les achetés » : la matière des suggestions.
 export type ShoppingHistoryEntry = { label: string; quantity: string | null; clearedAt: string };
 
-export type ShoppingSuggestion = { label: string; quantity: string | null };
+export type ShoppingSuggestion = { label: string; quantity: string | null; isImportant: boolean };
 
-// Ce qu'on achète souvent, à rajouter en un toucher : les articles rangés, regroupés par nom
-// (majuscules et accents ignorés), les plus fréquents d'abord puis les plus récents, avec la
-// dernière quantité utilisée. Ce qui est déjà dans la liste n'est pas proposé.
+// Les indispensables du foyer : nom normalisé → nom tel qu'écrit la dernière fois.
+export type ShoppingEssentials = ReadonlyMap<string, string>;
+
+// Le nom correspond à ce qu'on tape : un mot du nom commence par la saisie (« la » trouve
+// « Lait » et « Pâte à lasagnes », majuscules et accents ignorés).
+export function matchesQuery(label: string, query: string): boolean {
+  const wanted = normalizeLabel(query);
+  if (wanted === "") return true;
+  const name = normalizeLabel(label);
+  return name.startsWith(wanted) || name.split(/[\s'’-]+/).some((word) => word.startsWith(wanted));
+}
+
+// Ce qu'on rajoute en un toucher, sous le champ d'ajout : d'abord les indispensables du foyer
+// qui manquent à la liste, puis ce qu'on achète souvent (articles rangés regroupés par nom,
+// les plus fréquents puis les plus récents), avec la dernière quantité utilisée. Ce qui est
+// déjà dans la liste n'est pas proposé ; la saisie en cours filtre les propositions.
 export function buildSuggestions(
   history: ShoppingHistoryEntry[],
   currentItems: ShoppingItem[],
-  max = 8,
+  options: { essentials?: ShoppingEssentials; query?: string; max?: number } = {},
 ): ShoppingSuggestion[] {
+  const { essentials = new Map<string, string>(), query = "", max = 5 } = options;
   const inList = new Set(currentItems.map((item) => normalizeLabel(item.label)));
   const byName = new Map<
     string,
-    { label: string; quantity: string | null; lastAt: string; count: number }
+    { label: string; quantity: string | null; lastAt: string; count: number; isImportant: boolean }
   >();
 
   for (const entry of history) {
@@ -94,7 +108,12 @@ export function buildSuggestions(
     if (inList.has(key)) continue;
     const known = byName.get(key);
     if (!known) {
-      byName.set(key, { ...entry, lastAt: entry.clearedAt, count: 1 });
+      byName.set(key, {
+        ...entry,
+        lastAt: entry.clearedAt,
+        count: 1,
+        isImportant: essentials.has(key),
+      });
       continue;
     }
     known.count += 1;
@@ -105,11 +124,22 @@ export function buildSuggestions(
       known.lastAt = entry.clearedAt;
     }
   }
+  // Un indispensable jamais rangé (étoilé, puis retiré de la liste) est proposé quand même.
+  for (const [key, label] of essentials) {
+    if (inList.has(key) || byName.has(key)) continue;
+    byName.set(key, { label, quantity: null, lastAt: "", count: 0, isImportant: true });
+  }
 
   return [...byName.values()]
-    .sort((a, b) => b.count - a.count || b.lastAt.localeCompare(a.lastAt))
+    .filter((entry) => matchesQuery(entry.label, query))
+    .sort(
+      (a, b) =>
+        Number(b.isImportant) - Number(a.isImportant) ||
+        b.count - a.count ||
+        b.lastAt.localeCompare(a.lastAt),
+    )
     .slice(0, max)
-    .map(({ label, quantity }) => ({ label, quantity }));
+    .map(({ label, quantity, isImportant }) => ({ label, quantity, isImportant }));
 }
 
 // « 19 h 40 », l'heure de fin d'un passage aux courses (heure du téléphone).
