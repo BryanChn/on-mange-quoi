@@ -415,7 +415,8 @@ export default function ShoppingListScreen() {
         contentContainerStyle={[
           styles.container,
           // Le bas de la liste reste visible au-dessus du bouton « Ajouter ».
-          { paddingBottom: bottomInset + theme.control.lg + theme.spacing.xl * 2 },
+          // (le bouton : sa hauteur, sa marge sous lui, et de l'air au-dessus).
+          { paddingBottom: bottomInset + theme.control.lg + theme.spacing.lg + theme.spacing.xl },
         ]}
       >
         <View style={styles.titleRow}>
@@ -546,7 +547,7 @@ export default function ShoppingListScreen() {
           pressed && styles.pressed,
         ]}
       >
-        <Feather name="plus" size={24} color={theme.colors.onPrimary} />
+        <Feather name="plus" size={20} color={theme.colors.onPrimary} />
         <Text style={styles.fabLabel}>Ajouter</Text>
       </Pressable>
     </View>
@@ -621,7 +622,8 @@ function createStyles({ colors, spacing, radius, control, fonts, fontSize }: The
     quantity: { color: colors.textMuted, fontSize: fontSize.small, fontVariant: ["tabular-nums"] },
     iconButton: { width: 34, height: 34, alignItems: "center", justifyContent: "center" },
 
-    footerLinks: { alignItems: "center", gap: spacing.xs },
+    // À gauche : le bouton « Ajouter » flotte à droite, les liens ne passent jamais dessous.
+    footerLinks: { alignItems: "flex-start", gap: spacing.xs, paddingHorizontal: spacing.xs },
     done: { alignItems: "center", gap: spacing.xs, paddingVertical: spacing.sm },
     doneTitle: { color: colors.text, fontFamily: fonts.displayBold, fontSize: fontSize.heading },
     doneText: { color: colors.textMuted, fontSize: fontSize.small },
@@ -636,12 +638,13 @@ function createStyles({ colors, spacing, radius, control, fonts, fontSize }: The
     fab: {
       position: "absolute",
       right: spacing.lg,
-      height: control.lg + 8,
+      // La taille de nos boutons principaux (48) : visible sans écraser la liste.
+      height: control.lg,
       flexDirection: "row",
       alignItems: "center",
       gap: spacing.sm,
-      paddingLeft: spacing.lg,
-      paddingRight: spacing.xl,
+      paddingLeft: spacing.md,
+      paddingRight: spacing.lg,
       borderRadius: radius.lg,
       backgroundColor: colors.primary,
       shadowColor: "#000",
