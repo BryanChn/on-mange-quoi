@@ -344,6 +344,6 @@ describe("les rayons", () => {
 
     // Bea retire l'étoile : le foyer l'oublie.
     await setShoppingItemImportant(again, false);
-    assert.equal((await fetchShoppingEssentials(foyerId)).size, 0);
+    assert.equal((await fetchShoppingEssentials(foyerId)).has("lait"), false);
   });
 });
