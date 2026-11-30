@@ -193,6 +193,43 @@ export function buildSuggestions(
     .map(({ label, quantity, isImportant, aisle }) => ({ label, quantity, isImportant, aisle }));
 }
 
+// Le récap des courses faites (2026-11-30) : combien d'articles, en combien de temps, qui a
+// pris quoi. Tout vient des coches (heure et auteur posés par le serveur). La durée va de la
+// première à la dernière coche ; au-delà de 3 h, ce n'est plus un passage en magasin (du pain
+// pris lundi, le reste samedi) : pas de durée.
+export type ShoppingRecap = {
+  count: number;
+  minutes: number | null;
+  byPerson: { profileId: string | null; count: number }[];
+};
+
+const RECAP_MAX_MINUTES = 180;
+
+export function shoppingRecap(
+  items: Pick<ShoppingItem, "checkedAt" | "checkedBy">[],
+): ShoppingRecap {
+  const taken = items.filter((item) => item.checkedAt !== null);
+  const times = taken.map((item) => Date.parse(item.checkedAt ?? ""));
+  const span =
+    times.length > 1 ? Math.round((Math.max(...times) - Math.min(...times)) / 60000) : null;
+  const counts = new Map<string | null, number>();
+  for (const item of taken) counts.set(item.checkedBy, (counts.get(item.checkedBy) ?? 0) + 1);
+  return {
+    count: taken.length,
+    minutes: span !== null && span >= 1 && span <= RECAP_MAX_MINUTES ? span : null,
+    byPerson: [...counts]
+      .map(([profileId, count]) => ({ profileId, count }))
+      .sort((a, b) => b.count - a.count),
+  };
+}
+
+// « 25 min », « 1 h 05 » : la durée d'un passage aux courses.
+export function durationLabel(minutes: number): string {
+  if (minutes < 60) return `${minutes} min`;
+  const rest = minutes % 60;
+  return `${Math.floor(minutes / 60)} h${rest > 0 ? ` ${String(rest).padStart(2, "0")}` : ""}`;
+}
+
 // « 19 h 40 », l'heure de fin d'un passage aux courses (heure du téléphone).
 export function clockLabel(instant: Date): string {
   const minutes = String(instant.getMinutes()).padStart(2, "0");
