@@ -4,6 +4,8 @@ import { test } from "node:test";
 import {
   buildSuggestions,
   capitalizeLabel,
+  durationLabel,
+  shoppingRecap,
   matchesQuery,
   parseShoppingEntry,
   cleanShoppingInput,
@@ -185,6 +187,42 @@ test("matchesQuery : début du nom ou d'un mot, accents ignorés", () => {
   assert.equal(matchesQuery("Crème fraîche", "fraich"), true);
   assert.equal(matchesQuery("Jus d’orange", "orange"), true);
   assert.equal(matchesQuery("Lait", "ait"), false);
+});
+
+test("récap : articles pris, durée de la première à la dernière coche, qui a pris quoi", () => {
+  const at = (time: string, by: string | null) => ({
+    checkedAt: `2026-11-30T${time}:00Z`,
+    checkedBy: by,
+  });
+  const recap = shoppingRecap([
+    at("10:00", "lea"),
+    at("10:05", "bryan"),
+    at("10:12", "bryan"),
+    at("10:25", "bryan"),
+    { checkedAt: null, checkedBy: null },
+  ]);
+  assert.deepEqual(recap, {
+    count: 4,
+    minutes: 25,
+    byPerson: [
+      { profileId: "bryan", count: 3 },
+      { profileId: "lea", count: 1 },
+    ],
+  });
+  // Un seul article, ou des coches étalées sur plusieurs jours : pas de durée.
+  assert.equal(shoppingRecap([at("10:00", "lea")]).minutes, null);
+  assert.equal(
+    shoppingRecap([at("10:00", "lea"), { checkedAt: "2026-12-02T10:00:00Z", checkedBy: "lea" }])
+      .minutes,
+    null,
+  );
+  assert.deepEqual(shoppingRecap([]), { count: 0, minutes: null, byPerson: [] });
+});
+
+test("durationLabel : « 25 min », « 1 h », « 1 h 05 »", () => {
+  assert.equal(durationLabel(25), "25 min");
+  assert.equal(durationLabel(60), "1 h");
+  assert.equal(durationLabel(65), "1 h 05");
 });
 
 test("clockLabel : « 19 h 40 », « 9 h 05 »", () => {

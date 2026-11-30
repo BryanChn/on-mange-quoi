@@ -10,6 +10,7 @@ import { AisleSection } from "@/components/aisle-section";
 import { Avatar } from "@/components/avatar";
 import { HeaderButton } from "@/components/header-button";
 import { HelpButton, HelpCard } from "@/components/help-card";
+import { PrimaryButton } from "@/components/primary-button";
 import { ProgressRing } from "@/components/progress-ring";
 import { ShoppingTripCard } from "@/components/shopping-trip-card";
 import { SignatureCat } from "@/components/signature-cat";
@@ -45,7 +46,10 @@ import {
 import {
   AISLE_LABELS,
   byAddedOrder,
+  capitalizeLabel,
+  durationLabel,
   groupShoppingItems,
+  shoppingRecap,
   tripToShow,
   type ShoppingItem,
 } from "@/lib/shopping-rules";
@@ -167,6 +171,7 @@ export default function ShoppingListScreen() {
   const toBuyCount = items.length - takenCount;
   const total = items.length;
   const groups = groupShoppingItems(items, list.aisles.order);
+  const recap = shoppingRecap(items);
 
   const summary =
     total === 0
@@ -482,11 +487,52 @@ export default function ShoppingListScreen() {
             La liste est vide. Touche « Ajouter » pour noter ce qui manque à la maison.
           </Text>
         ) : toBuyCount === 0 ? (
-          // Tout est pris : le chat, et on rentre.
-          <View style={styles.done}>
-            <SignatureCat size={64} />
-            <Text style={styles.doneTitle}>Tout est pris !</Text>
-            <Text style={styles.doneText}>Bon retour à la maison.</Text>
+          // Tout est pris : le récap, puis on range la liste pour la prochaine fois.
+          <View style={styles.recap} accessibilityLiveRegion="polite">
+            <SignatureCat size={56} />
+            <Text style={styles.recapTitle} accessibilityRole="header">
+              Courses faites !
+            </Text>
+            <Text style={styles.recapSummary}>
+              {recap.count > 1 ? `${recap.count} articles` : "1 article"}
+              {recap.minutes !== null ? ` · ${durationLabel(recap.minutes)}` : ""}
+            </Text>
+            {/* Qui a pris quoi : seulement à plusieurs (« Toi : 14 » n'apprend rien). */}
+            {recap.byPerson.length > 1 ? (
+              <View style={styles.recapPeople}>
+                {recap.byPerson.map(({ profileId, count }) => {
+                  const member = profileId ? list.members.get(profileId) : undefined;
+                  const name = capitalizeLabel(nameOf(profileId));
+                  return (
+                    <View
+                      key={profileId ?? "inconnu"}
+                      style={styles.recapPerson}
+                      accessible
+                      accessibilityLabel={`${name} : ${count} ${count > 1 ? "articles" : "article"}`}
+                    >
+                      <Avatar
+                        name={member?.name ?? name}
+                        avatar={member?.avatar ?? null}
+                        photoPath={member?.photoPath ?? null}
+                        size={28}
+                      />
+                      <Text style={styles.recapName}>{name}</Text>
+                      <Text style={styles.recapCount}>{count}</Text>
+                    </View>
+                  );
+                })}
+              </View>
+            ) : null}
+            <PrimaryButton
+              label="Ranger la liste"
+              size="md"
+              onPress={handleClear}
+              isLoading={isClearing}
+              style={styles.recapButton}
+            />
+            <Text style={styles.recapHint}>
+              La liste repart à zéro ; ces articles reviendront dans « Souvent acheté ».
+            </Text>
           </View>
         ) : null}
 
@@ -516,7 +562,8 @@ export default function ShoppingListScreen() {
 
         {takenCount > 0 || toBuyCount > 0 ? (
           <View style={styles.footerLinks}>
-            {takenCount > 0 ? (
+            {/* Tout est pris : le récap a son bouton « Ranger la liste ». */}
+            {takenCount > 0 && toBuyCount > 0 ? (
               <TextButton
                 label={
                   takenCount > 1
@@ -624,9 +671,31 @@ function createStyles({ colors, spacing, radius, control, fonts, fontSize }: The
 
     // À gauche : le bouton « Ajouter » flotte à droite, les liens ne passent jamais dessous.
     footerLinks: { alignItems: "flex-start", gap: spacing.xs, paddingHorizontal: spacing.xs },
-    done: { alignItems: "center", gap: spacing.xs, paddingVertical: spacing.sm },
-    doneTitle: { color: colors.text, fontFamily: fonts.displayBold, fontSize: fontSize.heading },
-    doneText: { color: colors.textMuted, fontSize: fontSize.small },
+    // Le récap des courses faites : une carte, le chat, le bilan, puis « Ranger la liste ».
+    recap: {
+      alignItems: "center",
+      gap: spacing.xs,
+      padding: spacing.lg,
+      borderRadius: radius.xl,
+      backgroundColor: colors.surface,
+    },
+    recapTitle: { color: colors.text, fontFamily: fonts.displayBold, fontSize: fontSize.heading },
+    recapSummary: {
+      color: colors.textMuted,
+      fontSize: fontSize.body,
+      fontVariant: ["tabular-nums"],
+    },
+    recapPeople: { alignSelf: "stretch", gap: spacing.sm, marginTop: spacing.sm },
+    recapPerson: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+    recapName: { flex: 1, color: colors.text, fontSize: fontSize.body },
+    recapCount: {
+      color: colors.text,
+      fontSize: fontSize.body,
+      fontWeight: "700",
+      fontVariant: ["tabular-nums"],
+    },
+    recapButton: { alignSelf: "stretch", marginTop: spacing.md },
+    recapHint: { color: colors.textMuted, fontSize: fontSize.small, textAlign: "center" },
     emptyText: {
       color: colors.textMuted,
       fontSize: fontSize.body,
