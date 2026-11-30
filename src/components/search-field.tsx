@@ -8,11 +8,22 @@ type SearchFieldProps = {
   value: string;
   onChangeText: (value: string) => void;
   placeholder: string;
+  // « Ajouter » : Entrée valide la saisie et le clavier reste ouvert pour enchaîner.
+  onSubmitEditing?: () => void;
+  returnKeyType?: "search" | "done";
+  maxLength?: number;
 };
 
 // Champ de recherche discret (refonte v4) : fond teinté, loupe, pas d'étiquette au-dessus.
 // Le texte d'aide sert aussi de nom pour le lecteur d'écran.
-export function SearchField({ value, onChangeText, placeholder }: SearchFieldProps) {
+export function SearchField({
+  value,
+  onChangeText,
+  placeholder,
+  onSubmitEditing,
+  returnKeyType = "search",
+  maxLength,
+}: SearchFieldProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
 
@@ -25,7 +36,10 @@ export function SearchField({ value, onChangeText, placeholder }: SearchFieldPro
         placeholder={placeholder}
         placeholderTextColor={theme.colors.placeholder}
         accessibilityLabel={placeholder}
-        returnKeyType="search"
+        returnKeyType={returnKeyType}
+        onSubmitEditing={onSubmitEditing}
+        submitBehavior={onSubmitEditing ? "submit" : undefined}
+        maxLength={maxLength}
         autoCorrect={false}
         clearButtonMode="while-editing"
         style={styles.input}
