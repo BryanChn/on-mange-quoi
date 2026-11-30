@@ -307,6 +307,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"shopping_essentials": {
+                  Row: {
+                    "created_at": string,"group_id": string,"label": string,"label_key": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"group_id": string,"label": string,"label_key": string
+                  }
+                  Update: {
+                    "created_at"?: string,"group_id"?: string,"label"?: string,"label_key"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shopping_essentials_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "groups"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"shopping_items": {
                   Row: {
                     "added_by": string | null,"aisle": Database["public"]['Enums']["shopping_aisle"],"checked_at": string | null,"checked_by": string | null,"cleared_at": string | null,"created_at": string,"group_id": string,"id": string,"is_important": boolean,"label": string,"quantity": string | null,"recipe_id": string | null
@@ -676,6 +696,9 @@ isOneToOne: false
                            },
 "set_aisle_order":
 { Args: { "new_order": (Database["public"]['Enums']["shopping_aisle"])[],"target_group_id": string }; Returns: undefined
+                           },
+"set_shopping_item_important":
+{ Args: { "important": boolean,"item_label_key": string,"target_item_id": string }; Returns: undefined
                            },
 "set_shopping_item_aisle":
 { Args: { "item_label_key": string,"new_aisle": Database["public"]['Enums']["shopping_aisle"],"target_item_id": string }; Returns: undefined

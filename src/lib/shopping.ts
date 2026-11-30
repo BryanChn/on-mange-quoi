@@ -10,6 +10,7 @@ import {
   orderedAisles,
   sortShoppingList,
   type ShoppingAisle,
+  type ShoppingEssentials,
   type ShoppingHistoryEntry,
   type ShoppingItem,
   type ShoppingPlan,
@@ -70,6 +71,23 @@ export async function fetchAisleSettings(groupId: string): Promise<AisleSettings
   };
 }
 
+// Les indispensables du foyer, retenus par nom (migration shopping_essentials) : un article qui
+// revient dans la liste garde son étoile.
+export async function fetchShoppingEssentials(groupId: string): Promise<ShoppingEssentials> {
+  const { data, error } = await supabase
+    .from("shopping_essentials")
+    .select("label_key, label")
+    .eq("group_id", groupId);
+  if (error) throw error;
+  return new Map(data.map((row) => [row.label_key, row.label]));
+}
+
+// Ce que le foyer a retenu, appliqué à chaque ajout : le rayon choisi, l'étoile.
+export type ShoppingMemory = {
+  chosen: ReadonlyMap<string, ShoppingAisle>;
+  essentials: ShoppingEssentials;
+};
+
 // La liste triée pour l'écran (reste à acheter, puis déjà pris), sans les articles rangés.
 export async function fetchShoppingList(groupId: string): Promise<ShoppingItem[]> {
   const { data, error } = await supabase
@@ -111,19 +129,27 @@ async function ciqualGroupFor(label: string): Promise<string | null> {
   return ciqualMatchesLabel(label, food.name) ? food.group_name : null;
 }
 
-// Le rayon est trouvé ici (choix du foyer, dictionnaire, puis Ciqual) : l'écran n'a rien à faire.
+// Le rayon (choix du foyer, dictionnaire, puis Ciqual) et l'étoile (indispensable du foyer)
+// sont trouvés ici : l'écran n'a rien à faire.
 export async function addShoppingItem(
   groupId: string,
   input: { label: string; quantity: string },
-  chosen: ReadonlyMap<string, ShoppingAisle> = new Map(),
+  memory: ShoppingMemory = { chosen: new Map(), essentials: new Map() },
 ): Promise<ShoppingItem> {
   const { label, quantity } = cleanShoppingInput(input.label, input.quantity);
+  const { chosen, essentials } = memory;
   const guessed = guessAisle(label, chosen);
   const aisle =
     guessed === "autres" ? resolveAisle(label, chosen, await ciqualGroupFor(label)) : guessed;
   const { data, error } = await supabase
     .from("shopping_items")
-    .insert({ group_id: groupId, label, quantity, aisle })
+    .insert({
+      group_id: groupId,
+      label,
+      quantity,
+      aisle,
+      is_important: essentials.has(normalizeLabel(label)),
+    })
     .select(COLUMNS)
     .single();
   if (error) throw error;
@@ -140,8 +166,12 @@ export async function addRecipeToShopping(
 ): Promise<number> {
   if (plan.toInsert.length > 0) {
     // Les rayons choisis par le foyer s'appliquent aussi aux ingrédients d'une recette ; un
-    // ingrédient relié à Ciqual apporte le sous-groupe de son aliment.
-    const { chosen } = await fetchAisleSettings(groupId);
+    // ingrédient relié à Ciqual apporte le sous-groupe de son aliment. Un indispensable du
+    // foyer garde son étoile.
+    const [{ chosen }, essentials] = await Promise.all([
+      fetchAisleSettings(groupId),
+      fetchShoppingEssentials(groupId),
+    ]);
     const foodIds = plan.toInsert.flatMap((addition) => (addition.foodId ? [addition.foodId] : []));
     const groups = new Map<number, string | null>();
     if (foodIds.length > 0) {
@@ -163,6 +193,7 @@ export async function addRecipeToShopping(
           chosen,
           addition.foodId ? groups.get(addition.foodId) : null,
         ),
+        is_important: essentials.has(normalizeLabel(addition.label)),
       })),
     );
     if (error) throw error;
@@ -337,15 +368,18 @@ export async function endShoppingTrip(groupId: string): Promise<void> {
   if (error) throw error;
 }
 
-// L'étoile « indispensable » : l'article passe en tête de la liste, quel que soit le tri.
-export async function setShoppingItemImportant(itemId: string, important: boolean): Promise<void> {
-  const { data, error } = await supabase
-    .from("shopping_items")
-    .update({ is_important: important })
-    .eq("id", itemId)
-    .select("id");
+// L'étoile « indispensable » : l'article passe en tête de la liste, et le foyer s'en souvient
+// pour ce nom (il garde son étoile quand il revient dans la liste).
+export async function setShoppingItemImportant(
+  item: Pick<ShoppingItem, "id" | "label">,
+  important: boolean,
+): Promise<void> {
+  const { error } = await supabase.rpc("set_shopping_item_important", {
+    target_item_id: item.id,
+    important,
+    item_label_key: normalizeLabel(item.label),
+  });
   if (error) throw error;
-  if (data.length === 0) throw new Error("Article non modifié.");
 }
 
 // Ranger un article dans un autre rayon ; le foyer s'en souvient pour ce nom.

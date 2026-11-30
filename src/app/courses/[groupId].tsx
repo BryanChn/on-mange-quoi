@@ -48,6 +48,7 @@ import {
   endShoppingTrip,
   fetchActiveTrips,
   fetchAisleSettings,
+  fetchShoppingEssentials,
   fetchShoppingHistory,
   fetchShoppingList,
   setShoppingItemChecked,
@@ -66,6 +67,7 @@ import {
   SHOPPING_LABEL_MAX_LENGTH,
   SHOPPING_QUANTITY_MAX_LENGTH,
   tripToShow,
+  type ShoppingEssentials,
   type ShoppingHistoryEntry,
   type ShoppingItem,
   type ShoppingSuggestion,
@@ -81,6 +83,8 @@ type ListState = {
   trips: ShoppingTrip[];
   // Les rayons retenus par le foyer et leur ordre.
   aisles: AisleSettings;
+  // Les indispensables retenus par le foyer : un article qui revient garde son étoile.
+  essentials: ShoppingEssentials;
 };
 
 type PendingMap<T> = Map<string, { value: T; confirmedFor: number | null }>;
@@ -108,6 +112,8 @@ export default function ShoppingListScreen() {
   const [label, setLabel] = useState("");
   const [quantity, setQuantity] = useState("");
   const [labelError, setLabelError] = useState<string | null>(null);
+  // Le champ d'ajout a la main : on montre ce qu'on rajoute en un toucher.
+  const [isLabelFocused, setIsLabelFocused] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Ce qui s'est passé sans erreur (« Lait était déjà pris : remis dans À acheter »).
   const [notice, setNotice] = useState<string | null>(null);
@@ -140,8 +146,9 @@ export default function ShoppingListScreen() {
       fetchShoppingHistory(groupId),
       fetchActiveTrips(groupId),
       fetchAisleSettings(groupId),
+      fetchShoppingEssentials(groupId),
     ]).then(
-      ([group, items, history, trips, aisles]) => {
+      ([group, items, history, trips, aisles, essentials]) => {
         if (latestRequestRef.current !== requestId) return;
         setList({
           groupName: group.name,
@@ -150,6 +157,7 @@ export default function ShoppingListScreen() {
           members: new Map(group.members.map((member) => [member.id, member])),
           trips,
           aisles,
+          essentials,
         });
         // Ce rechargement suit la confirmation de ces coches et étoiles : la liste fait foi.
         setPendingChecks((current) => withoutConfirmed(current, requestId));
@@ -198,7 +206,16 @@ export default function ShoppingListScreen() {
       return shown;
     })
     .sort(byAddedOrder);
-  const suggestions = buildSuggestions(list.history, items);
+  // Sous le champ d'ajout : les indispensables qui manquent, puis les habituels, filtrés par
+  // ce qu'on tape. Quatre au plus : le clavier prend déjà la moitié de l'écran.
+  const suggestions = buildSuggestions(list.history, items, {
+    essentials: list.essentials,
+    query: label,
+    max: 4,
+  });
+  const memory = { chosen: list.aisles.chosen, essentials: list.essentials };
+  // Clavier fermé par le bouton retour d'Android, le champ garde le focus : on cache aussi.
+  const isSuggesting = isLabelFocused && isKeyboardVisible && suggestions.length > 0;
   const takenCount = items.filter((item) => item.checkedAt !== null).length;
   const toBuyCount = items.length - takenCount;
   const total = items.length;
@@ -279,7 +296,7 @@ export default function ShoppingListScreen() {
         await setShoppingItemChecked(duplicate.id, false);
         setNotice(`« ${duplicate.label} » était déjà pris : remis à acheter.`);
       } else {
-        const added = await addShoppingItem(groupId, { label, quantity }, list?.aisles.chosen);
+        const added = await addShoppingItem(groupId, { label, quantity }, memory);
         // Pas reconnu : on propose de le ranger, et le foyer s'en souviendra.
         if (added.aisle === "autres") setUnsortedItem(added);
       }
@@ -295,18 +312,23 @@ export default function ShoppingListScreen() {
     }
   }
 
-  // « Souvent acheté » : un toucher remet l'article dans la liste, avec sa dernière quantité.
+  // Une suggestion : un toucher remet l'article dans la liste, avec sa dernière quantité (et son
+  // étoile s'il est indispensable). Le clavier reste ouvert pour enchaîner.
   async function handleAddSuggestion(suggestion: ShoppingSuggestion) {
     setError(null);
     setNotice(null);
+    setLabelError(null);
     setAddingSuggestion(suggestion.label);
     try {
       await addShoppingItem(
         groupId,
         { label: suggestion.label, quantity: suggestion.quantity ?? "" },
-        list?.aisles.chosen,
+        memory,
       );
       hapticAdded();
+      // La saisie servait à trouver l'article : elle est faite.
+      setLabel("");
+      setQuantity("");
       loadList();
     } catch (cause) {
       hapticReject();
@@ -367,7 +389,7 @@ export default function ShoppingListScreen() {
       setPendingStars,
       item.id,
       important,
-      () => setShoppingItemImportant(item.id, important),
+      () => setShoppingItemImportant(item, important),
       "L’étoile n’a pas été posée",
     );
   }
@@ -561,6 +583,7 @@ export default function ShoppingListScreen() {
                   text: "Ce bouton ou un appui long : modifier, changer de rayon",
                 },
                 { icon: "chevron-down", text: "Touche un rayon pour le replier" },
+                { icon: "star", text: "L’étoile : en tête de liste, à chaque fois qu’il revient" },
               ]}
             />
           ) : null}
@@ -658,31 +681,43 @@ export default function ShoppingListScreen() {
             },
           ]}
         >
-          {suggestions.length > 0 ? (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-              contentContainerStyle={styles.chips}
-              accessibilityLabel="Souvent acheté"
-            >
-              {suggestions.map((suggestion) => (
+          {isSuggesting ? (
+            <View style={styles.suggestions}>
+              <Text style={styles.suggestionsTitle} accessibilityRole="header">
+                {label.trim() === "" ? "Souvent acheté" : "Déjà acheté"}
+              </Text>
+              {suggestions.map((suggestion, index) => (
                 <Pressable
                   key={suggestion.label}
                   onPress={() => handleAddSuggestion(suggestion)}
                   disabled={addingSuggestion !== null}
                   accessibilityRole="button"
-                  accessibilityLabel={`Ajouter ${suggestion.label}${suggestion.quantity ? `, ${suggestion.quantity}` : ""}`}
+                  accessibilityLabel={`Ajouter ${suggestion.label}${suggestion.quantity ? `, ${suggestion.quantity}` : ""}${suggestion.isImportant ? ", indispensable" : ""}`}
                   style={({ pressed }) => [
-                    styles.chip,
-                    (pressed || addingSuggestion === suggestion.label) && styles.pressed,
+                    styles.suggestion,
+                    index > 0 && styles.suggestionBorder,
+                    (pressed || addingSuggestion === suggestion.label) && styles.rowPressed,
                   ]}
                 >
-                  <Feather name="plus" size={14} color={theme.colors.primary} />
-                  <Text style={styles.chipText}>{suggestion.label}</Text>
+                  {suggestion.isImportant ? (
+                    <MaterialCommunityIcons name="star" size={18} color={theme.colors.star} />
+                  ) : (
+                    <Feather name="rotate-ccw" size={16} color={theme.colors.textMuted} />
+                  )}
+                  <Text style={styles.suggestionLabel} numberOfLines={1}>
+                    {suggestion.label}
+                  </Text>
+                  {suggestion.quantity ? (
+                    <Text style={styles.quantity}>{suggestion.quantity}</Text>
+                  ) : null}
+                  {addingSuggestion === suggestion.label ? (
+                    <ActivityIndicator size="small" color={theme.colors.primary} />
+                  ) : (
+                    <Feather name="plus" size={20} color={theme.colors.primary} />
+                  )}
                 </Pressable>
               ))}
-            </ScrollView>
+            </View>
           ) : null}
           <View style={styles.composer}>
             <View style={[styles.composerField, labelError !== null && styles.composerFieldError]}>
@@ -696,6 +731,8 @@ export default function ShoppingListScreen() {
                 maxLength={SHOPPING_LABEL_MAX_LENGTH}
                 editable={!isAdding}
                 onSubmitEditing={handleAdd}
+                onFocus={() => setIsLabelFocused(true)}
+                onBlur={() => setIsLabelFocused(false)}
                 submitBehavior="submit"
                 style={styles.composerInput}
               />
@@ -833,7 +870,7 @@ function createStyles({ colors, spacing, radius, control, fonts, fontSize }: The
     },
     unsortedText: { flex: 1, color: colors.text, fontSize: fontSize.small },
 
-    // Le dock du bas : « Souvent acheté » en chips, puis le champ d'ajout.
+    // Le dock du bas : le champ d'ajout, et au-dessus, quand il a la main, les suggestions.
     dock: {
       gap: spacing.sm,
       paddingTop: spacing.sm,
@@ -842,17 +879,34 @@ function createStyles({ colors, spacing, radius, control, fonts, fontSize }: The
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: colors.border,
     },
-    chips: { gap: spacing.xs + 2 },
-    chip: {
-      height: control.sm,
+    // Les suggestions : une liste groupée, une ligne par article, toute la ligne ajoute.
+    suggestions: {
+      overflow: "hidden",
+      borderRadius: radius.lg,
+      backgroundColor: colors.surface,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.border,
+    },
+    suggestionsTitle: {
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.sm,
+      paddingBottom: spacing.xs,
+      color: colors.textMuted,
+      fontSize: fontSize.small,
+      fontWeight: "600",
+    },
+    suggestion: {
+      minHeight: 44,
       flexDirection: "row",
       alignItems: "center",
-      gap: 4,
-      paddingHorizontal: spacing.md,
-      borderRadius: radius.pill,
-      backgroundColor: colors.surface2,
+      gap: spacing.md,
+      paddingHorizontal: spacing.lg,
     },
-    chipText: { color: colors.text, fontSize: fontSize.small, fontWeight: "600" },
+    suggestionBorder: {
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.border,
+    },
+    suggestionLabel: { flex: 1, color: colors.text, fontSize: fontSize.body },
     composer: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
     composerField: {
       flex: 1,
