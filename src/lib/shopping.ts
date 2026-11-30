@@ -106,7 +106,7 @@ const HISTORY_LIMIT = 300;
 export async function fetchShoppingHistory(groupId: string): Promise<ShoppingHistoryEntry[]> {
   const { data, error } = await supabase
     .from("shopping_items")
-    .select("label, quantity, cleared_at")
+    .select("label, quantity, cleared_at, aisle")
     .eq("group_id", groupId)
     .not("cleared_at", "is", null)
     .order("cleared_at", { ascending: false })
@@ -116,6 +116,7 @@ export async function fetchShoppingHistory(groupId: string): Promise<ShoppingHis
     label: row.label,
     quantity: row.quantity,
     clearedAt: row.cleared_at ?? "",
+    aisle: row.aisle,
   }));
 }
 

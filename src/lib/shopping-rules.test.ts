@@ -3,7 +3,9 @@ import { test } from "node:test";
 
 import {
   buildSuggestions,
+  capitalizeLabel,
   matchesQuery,
+  parseShoppingEntry,
   cleanShoppingInput,
   clockLabel,
   aisleFromCiqualGroup,
@@ -20,6 +22,7 @@ import {
   sortShoppingList,
   byAddedOrder,
   tripToShow,
+  type ShoppingHistoryEntry,
   type ShoppingItem,
 } from "./shopping-rules.ts";
 
@@ -101,53 +104,81 @@ test("doublons : trouve l'article déjà là, à acheter ou déjà pris, sauf ce
 });
 
 test("suggestions : les plus fréquents d'abord, avec la dernière quantité ; rien de ce qui est déjà là", () => {
-  const history = [
-    { label: "Pain", quantity: null, clearedAt: "2026-11-10T18:00:00Z" },
-    { label: "lait", quantity: "1", clearedAt: "2026-11-10T18:00:00Z" },
-    { label: "Lait", quantity: "2", clearedAt: "2026-11-17T18:00:00Z" },
-    { label: "Beurre", quantity: null, clearedAt: "2026-11-20T18:00:00Z" },
-    { label: "Œufs", quantity: "12", clearedAt: "2026-11-21T18:00:00Z" },
+  const history: ShoppingHistoryEntry[] = [
+    { label: "Pain", quantity: null, clearedAt: "2026-11-10T18:00:00Z", aisle: "boulangerie" },
+    { label: "lait", quantity: "1", clearedAt: "2026-11-10T18:00:00Z", aisle: "autres" },
+    { label: "Lait", quantity: "2", clearedAt: "2026-11-17T18:00:00Z", aisle: "cremerie" },
+    { label: "Beurre", quantity: null, clearedAt: "2026-11-20T18:00:00Z", aisle: "cremerie" },
+    { label: "Œufs", quantity: "12", clearedAt: "2026-11-21T18:00:00Z", aisle: "cremerie" },
   ];
   const current = [{ ...item("x", "2026-11-24T10:00:00Z"), label: "oeufs" }];
+  // Le rayon de la dernière fois : Lait était dans Autres, puis rangé en Crèmerie.
   assert.deepEqual(buildSuggestions(history, current), [
-    { label: "Lait", quantity: "2", isImportant: false },
-    { label: "Beurre", quantity: null, isImportant: false },
-    { label: "Pain", quantity: null, isImportant: false },
+    { label: "Lait", quantity: "2", isImportant: false, aisle: "cremerie" },
+    { label: "Beurre", quantity: null, isImportant: false, aisle: "cremerie" },
+    { label: "Pain", quantity: null, isImportant: false, aisle: "boulangerie" },
   ]);
   assert.equal(buildSuggestions(history, [], { max: 2 }).length, 2);
 });
 
 test("suggestions : les indispensables qui manquent en tête, même jamais rangés", () => {
-  const history = [
-    { label: "Lait", quantity: "2", clearedAt: "2026-11-10T18:00:00Z" },
-    { label: "Lait", quantity: "2", clearedAt: "2026-11-17T18:00:00Z" },
-    { label: "Pain", quantity: null, clearedAt: "2026-11-20T18:00:00Z" },
+  const history: ShoppingHistoryEntry[] = [
+    { label: "Lait", quantity: "2", clearedAt: "2026-11-10T18:00:00Z", aisle: "cremerie" },
+    { label: "Lait", quantity: "2", clearedAt: "2026-11-17T18:00:00Z", aisle: "cremerie" },
+    { label: "Pain", quantity: null, clearedAt: "2026-11-20T18:00:00Z", aisle: "boulangerie" },
   ];
   const essentials = new Map([
     ["pain", "Pain"],
-    ["cafe", "Café"],
+    ["croquettes", "Croquettes"],
     ["beurre", "Beurre"],
   ]);
   const current = [{ ...item("x", "2026-11-24T10:00:00Z"), label: "beurre" }];
-  assert.deepEqual(buildSuggestions(history, current, { essentials }), [
-    { label: "Pain", quantity: null, isImportant: true },
-    { label: "Café", quantity: null, isImportant: true },
-    { label: "Lait", quantity: "2", isImportant: false },
+  // Jamais rangées, les croquettes prennent le rayon choisi par le foyer.
+  const chosen = new Map([["croquettes", "animaux" as const]]);
+  assert.deepEqual(buildSuggestions(history, current, { essentials, chosen }), [
+    { label: "Pain", quantity: null, isImportant: true, aisle: "boulangerie" },
+    { label: "Croquettes", quantity: null, isImportant: true, aisle: "animaux" },
+    { label: "Lait", quantity: "2", isImportant: false, aisle: "cremerie" },
   ]);
 });
 
-test("suggestions : la saisie filtre, un mot du nom suffit", () => {
-  const history = [
-    { label: "Lait", quantity: null, clearedAt: "2026-11-10T18:00:00Z" },
-    { label: "Pâte à lasagnes", quantity: null, clearedAt: "2026-11-11T18:00:00Z" },
-    { label: "Pain", quantity: null, clearedAt: "2026-11-12T18:00:00Z" },
+test("suggestions : la saisie filtre, un mot du nom suffit, la quantité en tête ne compte pas", () => {
+  const history: ShoppingHistoryEntry[] = [
+    { label: "Lait", quantity: null, clearedAt: "2026-11-10T18:00:00Z", aisle: "cremerie" },
+    {
+      label: "Pâte à lasagnes",
+      quantity: null,
+      clearedAt: "2026-11-11T18:00:00Z",
+      aisle: "epicerie_salee",
+    },
+    { label: "Pain", quantity: null, clearedAt: "2026-11-12T18:00:00Z", aisle: "boulangerie" },
   ];
   const labels = (query: string) =>
     buildSuggestions(history, [], { query }).map((suggestion) => suggestion.label);
   assert.deepEqual(labels("LA"), ["Pâte à lasagnes", "Lait"]);
   assert.deepEqual(labels("pât"), ["Pâte à lasagnes"]);
+  assert.deepEqual(labels("2 lai"), ["Lait"]);
   assert.deepEqual(labels("  "), ["Pain", "Pâte à lasagnes", "Lait"]);
   assert.deepEqual(labels("chocolat"), []);
+});
+
+test("parseShoppingEntry : un nombre en tête, avec son unité, devient la quantité", () => {
+  assert.deepEqual(parseShoppingEntry("500 g farine"), { label: "farine", quantity: "500 g" });
+  assert.deepEqual(parseShoppingEntry("  3   citrons "), { label: "citrons", quantity: "3" });
+  assert.deepEqual(parseShoppingEntry("1,5 L lait"), { label: "lait", quantity: "1,5 L" });
+  assert.deepEqual(parseShoppingEntry("2x yaourts"), { label: "yaourts", quantity: "2x" });
+  assert.deepEqual(parseShoppingEntry("4 tr. jambon"), { label: "jambon", quantity: "4 tr." });
+  // Le nombre n'est pas en tête, ou il n'y a rien après : le nom reste entier.
+  assert.deepEqual(parseShoppingEntry("Coca 0"), { label: "Coca 0", quantity: "" });
+  assert.deepEqual(parseShoppingEntry("7up"), { label: "7up", quantity: "" });
+  assert.deepEqual(parseShoppingEntry("12"), { label: "12", quantity: "" });
+  assert.deepEqual(parseShoppingEntry("   "), { label: "", quantity: "" });
+});
+
+test("capitalizeLabel : une majuscule en tête, le reste intact", () => {
+  assert.equal(capitalizeLabel("farine T55"), "Farine T55");
+  assert.equal(capitalizeLabel("œufs"), "Œufs");
+  assert.equal(capitalizeLabel(""), "");
 });
 
 test("matchesQuery : début du nom ou d'un mot, accents ignorés", () => {

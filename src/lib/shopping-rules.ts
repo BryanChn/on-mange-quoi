@@ -46,6 +46,23 @@ export function cleanShoppingInput(
   return { label: tidy(label), quantity: cleanQuantity === "" ? null : cleanQuantity };
 }
 
+// Ce qu'on tape dans « Ajouter » : un nombre en tête, avec son unité, devient la quantité
+// (« 500 g farine », « 3 citrons », « 2x yaourts »). Seulement en tête : « Coca 0 » ou
+// « Pâtes 5 céréales » gardent leur nom entier. Sans nombre en tête, pas de quantité.
+const ENTRY_QUANTITY = /^(\d+(?:[.,]\d+)?\s*(?:kg|g|mg|l|cl|ml|tr\.?|x)?)\s+(\S.*)$/i;
+
+export function parseShoppingEntry(text: string): { label: string; quantity: string } {
+  const tidy = text.trim().replace(/\s+/g, " ");
+  const match = ENTRY_QUANTITY.exec(tidy);
+  if (!match) return { label: tidy, quantity: "" };
+  return { label: match[2], quantity: match[1].replace(/\s+/g, " ") };
+}
+
+// Le nom tel qu'on l'affiche : une majuscule en tête (« farine » → « Farine »).
+export function capitalizeLabel(label: string): string {
+  return label.charAt(0).toLocaleUpperCase("fr") + label.slice(1);
+}
+
 // « Lait », « lait » et « LAIT  » sont le même article ; « Œufs » et « oeufs » aussi.
 export function normalizeLabel(text: string): string {
   return text
@@ -71,9 +88,20 @@ export function findDuplicate(
 }
 
 // Un article rangé par « Retirer les achetés » : la matière des suggestions.
-export type ShoppingHistoryEntry = { label: string; quantity: string | null; clearedAt: string };
+export type ShoppingHistoryEntry = {
+  label: string;
+  quantity: string | null;
+  clearedAt: string;
+  aisle: ShoppingAisle;
+};
 
-export type ShoppingSuggestion = { label: string; quantity: string | null; isImportant: boolean };
+export type ShoppingSuggestion = {
+  label: string;
+  quantity: string | null;
+  isImportant: boolean;
+  // Le rayon de la dernière fois : l'emoji de la tuile.
+  aisle: ShoppingAisle;
+};
 
 // Les indispensables du foyer : nom normalisé → nom tel qu'écrit la dernière fois.
 export type ShoppingEssentials = ReadonlyMap<string, string>;
@@ -81,7 +109,7 @@ export type ShoppingEssentials = ReadonlyMap<string, string>;
 // Le nom correspond à ce qu'on tape : un mot du nom commence par la saisie (« la » trouve
 // « Lait » et « Pâte à lasagnes », majuscules et accents ignorés).
 export function matchesQuery(label: string, query: string): boolean {
-  const wanted = normalizeLabel(query);
+  const wanted = normalizeLabel(parseShoppingEntry(query).label);
   if (wanted === "") return true;
   const name = normalizeLabel(label);
   return name.startsWith(wanted) || name.split(/[\s'’-]+/).some((word) => word.startsWith(wanted));
@@ -94,13 +122,26 @@ export function matchesQuery(label: string, query: string): boolean {
 export function buildSuggestions(
   history: ShoppingHistoryEntry[],
   currentItems: ShoppingItem[],
-  options: { essentials?: ShoppingEssentials; query?: string; max?: number } = {},
+  options: {
+    essentials?: ShoppingEssentials;
+    // Les rayons retenus par le foyer : pour un indispensable jamais rangé.
+    chosen?: ReadonlyMap<string, ShoppingAisle>;
+    query?: string;
+    max?: number;
+  } = {},
 ): ShoppingSuggestion[] {
-  const { essentials = new Map<string, string>(), query = "", max = 5 } = options;
+  const { essentials = new Map<string, string>(), chosen, query = "", max = 5 } = options;
   const inList = new Set(currentItems.map((item) => normalizeLabel(item.label)));
   const byName = new Map<
     string,
-    { label: string; quantity: string | null; lastAt: string; count: number; isImportant: boolean }
+    {
+      label: string;
+      quantity: string | null;
+      aisle: ShoppingAisle;
+      lastAt: string;
+      count: number;
+      isImportant: boolean;
+    }
   >();
 
   for (const entry of history) {
@@ -109,7 +150,9 @@ export function buildSuggestions(
     const known = byName.get(key);
     if (!known) {
       byName.set(key, {
-        ...entry,
+        label: entry.label,
+        quantity: entry.quantity,
+        aisle: entry.aisle,
         lastAt: entry.clearedAt,
         count: 1,
         isImportant: essentials.has(key),
@@ -117,17 +160,25 @@ export function buildSuggestions(
       continue;
     }
     known.count += 1;
-    // Le nom et la quantité de la dernière fois.
+    // Le nom, la quantité et le rayon de la dernière fois.
     if (entry.clearedAt > known.lastAt) {
       known.label = entry.label;
       known.quantity = entry.quantity;
+      known.aisle = entry.aisle;
       known.lastAt = entry.clearedAt;
     }
   }
   // Un indispensable jamais rangé (étoilé, puis retiré de la liste) est proposé quand même.
   for (const [key, label] of essentials) {
     if (inList.has(key) || byName.has(key)) continue;
-    byName.set(key, { label, quantity: null, lastAt: "", count: 0, isImportant: true });
+    byName.set(key, {
+      label,
+      quantity: null,
+      aisle: guessAisle(label, chosen),
+      lastAt: "",
+      count: 0,
+      isImportant: true,
+    });
   }
 
   return [...byName.values()]
@@ -139,7 +190,7 @@ export function buildSuggestions(
         b.lastAt.localeCompare(a.lastAt),
     )
     .slice(0, max)
-    .map(({ label, quantity, isImportant }) => ({ label, quantity, isImportant }));
+    .map(({ label, quantity, isImportant, aisle }) => ({ label, quantity, isImportant, aisle }));
 }
 
 // « 19 h 40 », l'heure de fin d'un passage aux courses (heure du téléphone).

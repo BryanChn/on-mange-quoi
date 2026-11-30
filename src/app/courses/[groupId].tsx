@@ -1,22 +1,10 @@
 import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Stack, router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useHeaderHeight } from "expo-router/react-navigation";
 import { useCallback, useMemo, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { LayoutAnimationConfig } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { useBottomInset, useIsKeyboardVisible } from "@/lib/use-bottom-inset";
+import { useBottomInset } from "@/lib/use-bottom-inset";
 
 import { AisleSection } from "@/components/aisle-section";
 import { Avatar } from "@/components/avatar";
@@ -30,7 +18,6 @@ import { StrikeLabel } from "@/components/strike-label";
 import { TextButton } from "@/components/text-button";
 import { fetchGroup } from "@/lib/groups";
 import {
-  hapticAdded,
   hapticConfirm,
   hapticLongPress,
   hapticReject,
@@ -43,13 +30,10 @@ import { failureMessage, loadErrorMessage } from "@/lib/network-errors";
 import { useSession } from "@/lib/session";
 import { useHelp } from "@/lib/use-help";
 import {
-  addShoppingItem,
   clearCheckedItems,
   endShoppingTrip,
   fetchActiveTrips,
   fetchAisleSettings,
-  fetchShoppingEssentials,
-  fetchShoppingHistory,
   fetchShoppingList,
   setShoppingItemChecked,
   setShoppingItemImportant,
@@ -60,31 +44,21 @@ import {
 } from "@/lib/shopping";
 import {
   AISLE_LABELS,
-  buildSuggestions,
   byAddedOrder,
-  findDuplicate,
   groupShoppingItems,
-  SHOPPING_LABEL_MAX_LENGTH,
-  SHOPPING_QUANTITY_MAX_LENGTH,
   tripToShow,
-  type ShoppingEssentials,
-  type ShoppingHistoryEntry,
   type ShoppingItem,
-  type ShoppingSuggestion,
 } from "@/lib/shopping-rules";
 import { useTheme, type Theme } from "@/theme";
 
 type ListState = {
   groupName: string;
   items: ShoppingItem[];
-  history: ShoppingHistoryEntry[];
   members: Map<string, Member>;
   // Qui est aux courses en ce moment (« Je pars faire les courses »).
   trips: ShoppingTrip[];
   // Les rayons retenus par le foyer et leur ordre.
   aisles: AisleSettings;
-  // Les indispensables retenus par le foyer : un article qui revient garde son étoile.
-  essentials: ShoppingEssentials;
 };
 
 type PendingMap<T> = Map<string, { value: T; confirmedFor: number | null }>;
@@ -98,10 +72,7 @@ export default function ShoppingListScreen() {
   const { groupId } = useLocalSearchParams<{ groupId: string }>();
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const insets = useSafeAreaInsets();
   const bottomInset = useBottomInset();
-  const isKeyboardVisible = useIsKeyboardVisible();
-  const headerHeight = useHeaderHeight();
   const { session } = useSession();
   const userId = session?.user.id;
 
@@ -109,21 +80,11 @@ export default function ShoppingListScreen() {
   const [hasFailed, setHasFailed] = useState(false);
   // Pourquoi le chargement a échoué : le message dit la vraie cause.
   const [loadError, setLoadError] = useState<unknown>(null);
-  const [label, setLabel] = useState("");
-  const [quantity, setQuantity] = useState("");
-  const [labelError, setLabelError] = useState<string | null>(null);
-  // Le champ d'ajout a la main : on montre ce qu'on rajoute en un toucher.
-  const [isLabelFocused, setIsLabelFocused] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Ce qui s'est passé sans erreur (« Lait était déjà pris : remis dans À acheter »).
   const [notice, setNotice] = useState<string | null>(null);
-  // Un article qui vient d'arriver dans « Autres » : on propose de le ranger tout de suite.
-  const [unsortedItem, setUnsortedItem] = useState<ShoppingItem | null>(null);
-  const [isAdding, setIsAdding] = useState(false);
   const [isClearing, setIsClearing] = useState(false);
   const [isTripBusy, setIsTripBusy] = useState(false);
-  // Suggestion en cours d'ajout : pas de double ajout sur un double toucher.
-  const [addingSuggestion, setAddingSuggestion] = useState<string | null>(null);
   // Coches et étoiles affichées dès le toucher, avant la réponse du serveur. confirmedFor : le
   // numéro du rechargement lancé après la confirmation ; la valeur en attente ne s'efface qu'à
   // son arrivée (sinon l'écran montrerait un instant l'état d'avant).
@@ -143,21 +104,17 @@ export default function ShoppingListScreen() {
     Promise.all([
       fetchGroup(groupId),
       fetchShoppingList(groupId),
-      fetchShoppingHistory(groupId),
       fetchActiveTrips(groupId),
       fetchAisleSettings(groupId),
-      fetchShoppingEssentials(groupId),
     ]).then(
-      ([group, items, history, trips, aisles, essentials]) => {
+      ([group, items, trips, aisles]) => {
         if (latestRequestRef.current !== requestId) return;
         setList({
           groupName: group.name,
           items,
-          history,
           members: new Map(group.members.map((member) => [member.id, member])),
           trips,
           aisles,
-          essentials,
         });
         // Ce rechargement suit la confirmation de ces coches et étoiles : la liste fait foi.
         setPendingChecks((current) => withoutConfirmed(current, requestId));
@@ -206,16 +163,6 @@ export default function ShoppingListScreen() {
       return shown;
     })
     .sort(byAddedOrder);
-  // Sous le champ d'ajout : les indispensables qui manquent, puis les habituels, filtrés par
-  // ce qu'on tape. Quatre au plus : le clavier prend déjà la moitié de l'écran.
-  const suggestions = buildSuggestions(list.history, items, {
-    essentials: list.essentials,
-    query: label,
-    max: 4,
-  });
-  const memory = { chosen: list.aisles.chosen, essentials: list.essentials };
-  // Clavier fermé par le bouton retour d'Android, le champ garde le focus : on cache aussi.
-  const isSuggesting = isLabelFocused && isKeyboardVisible && suggestions.length > 0;
   const takenCount = items.filter((item) => item.checkedAt !== null).length;
   const toBuyCount = items.length - takenCount;
   const total = items.length;
@@ -269,72 +216,6 @@ export default function ShoppingListScreen() {
       setError(failureMessage("Ce n’est pas passé", cause));
     } finally {
       setIsTripBusy(false);
-    }
-  }
-
-  async function handleAdd() {
-    if (label.trim() === "") {
-      setLabelError("Écris ce qu’il faut acheter.");
-      return;
-    }
-    setLabelError(null);
-    setError(null);
-    setNotice(null);
-    setUnsortedItem(null);
-
-    // Déjà dans la liste : pas de doublon. Déjà pris : on le remet dans « À acheter ».
-    const duplicate = findDuplicate(items, label);
-    if (duplicate && duplicate.checkedAt === null) {
-      hapticReject();
-      setLabelError(`« ${duplicate.label} » est déjà dans la liste.`);
-      return;
-    }
-
-    setIsAdding(true);
-    try {
-      if (duplicate) {
-        await setShoppingItemChecked(duplicate.id, false);
-        setNotice(`« ${duplicate.label} » était déjà pris : remis à acheter.`);
-      } else {
-        const added = await addShoppingItem(groupId, { label, quantity }, memory);
-        // Pas reconnu : on propose de le ranger, et le foyer s'en souviendra.
-        if (added.aisle === "autres") setUnsortedItem(added);
-      }
-      hapticAdded();
-      setLabel("");
-      setQuantity("");
-      loadList();
-    } catch (cause) {
-      hapticReject();
-      setError(failureMessage("L’article n’a pas été ajouté", cause));
-    } finally {
-      setIsAdding(false);
-    }
-  }
-
-  // Une suggestion : un toucher remet l'article dans la liste, avec sa dernière quantité (et son
-  // étoile s'il est indispensable). Le clavier reste ouvert pour enchaîner.
-  async function handleAddSuggestion(suggestion: ShoppingSuggestion) {
-    setError(null);
-    setNotice(null);
-    setLabelError(null);
-    setAddingSuggestion(suggestion.label);
-    try {
-      await addShoppingItem(
-        groupId,
-        { label: suggestion.label, quantity: suggestion.quantity ?? "" },
-        memory,
-      );
-      hapticAdded();
-      // La saisie servait à trouver l'article : elle est faite.
-      setLabel("");
-      setQuantity("");
-      loadList();
-    } catch (cause) {
-      hapticReject();
-      setError(failureMessage("L’article n’a pas été ajouté", cause));
-    } finally {
-      setAddingSuggestion(null);
     }
   }
 
@@ -396,7 +277,6 @@ export default function ShoppingListScreen() {
 
   // La fiche d'un article : une feuille native ; la liste se recharge en reprenant la main.
   function openItem(item: ShoppingItem) {
-    setUnsortedItem(null);
     router.push({
       pathname: "/courses/article",
       params: {
@@ -531,250 +411,144 @@ export default function ShoppingListScreen() {
             : undefined,
         }}
       />
-      <KeyboardAvoidingView
-        style={styles.screen}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        keyboardVerticalOffset={headerHeight}
+      <ScrollView
+        contentContainerStyle={[
+          styles.container,
+          // Le bas de la liste reste visible au-dessus du bouton « Ajouter ».
+          { paddingBottom: bottomInset + theme.control.lg + theme.spacing.xl * 2 },
+        ]}
       >
-        <ScrollView
-          contentContainerStyle={styles.container}
-          // Clavier ouvert : un toucher dans la liste coche du premier coup.
-          keyboardShouldPersistTaps="handled"
-        >
-          <View style={styles.titleRow}>
-            <View style={styles.titleText}>
-              <View style={styles.titleLine}>
-                <Text style={styles.title} accessibilityRole="header">
-                  Courses
-                </Text>
-                {/* L'aide, à revoir quand on veut. */}
-                {total > 0 && !help.isVisible ? <HelpButton onPress={help.show} /> : null}
-              </View>
-              <Text style={styles.subtitle}>
-                {list.groupName} · {summary}
+        <View style={styles.titleRow}>
+          <View style={styles.titleText}>
+            <View style={styles.titleLine}>
+              <Text style={styles.title} accessibilityRole="header">
+                Ma liste de courses
               </Text>
+              {/* L'aide, à revoir quand on veut. */}
+              {total > 0 && !help.isVisible ? <HelpButton onPress={help.show} /> : null}
             </View>
-            {total > 0 ? (
-              <ProgressRing
-                progress={takenCount / total}
-                label={`${takenCount}/${total}`}
-                accessibilityLabel={`${takenCount} pris sur ${total}`}
-              />
-            ) : null}
+            <Text style={styles.subtitle}>
+              {list.groupName} · {summary}
+            </Text>
           </View>
-
-          <ShoppingTripCard
-            trips={list.trips}
-            userId={userId}
-            nameOf={(profileId) => list.members.get(profileId)?.name ?? "Quelqu’un"}
-            isBusy={isTripBusy}
-            onEnd={handleEndTrip}
-          />
-
-          {/* L'aide : affichée d'elle-même la première fois, puis par le « ? » du titre. Trois
-              gestes, un par ligne, plutôt qu'un paragraphe. */}
-          {help.isVisible && total > 0 ? (
-            <HelpCard
-              onClose={help.dismiss}
-              lines={[
-                { icon: "check-circle", text: "Touche un article pour le cocher" },
-                {
-                  icon: "more-horizontal",
-                  text: "Ce bouton ou un appui long : modifier, changer de rayon",
-                },
-                { icon: "chevron-down", text: "Touche un rayon pour le replier" },
-                { icon: "star", text: "L’étoile : en tête de liste, à chaque fois qu’il revient" },
-              ]}
+          {total > 0 ? (
+            <ProgressRing
+              progress={takenCount / total}
+              label={`${takenCount}/${total}`}
+              accessibilityLabel={`${takenCount} pris sur ${total}`}
             />
           ) : null}
-
-          {notice ? (
-            <Text style={styles.notice} accessibilityLiveRegion="polite">
-              {notice}
-            </Text>
-          ) : null}
-          {unsortedItem ? (
-            <View style={styles.unsorted} accessibilityLiveRegion="polite">
-              <Text style={styles.unsortedText}>
-                «{" "}
-                {unsortedItem.label}
-                {" "}» est rangé dans Autres.
-              </Text>
-              <TextButton label="Choisir le rayon" onPress={() => openItem(unsortedItem)} />
-            </View>
-          ) : null}
-          {error ? (
-            <Text
-              style={styles.error}
-              accessibilityRole="alert"
-              accessibilityLiveRegion="assertive"
-            >
-              {error}
-            </Text>
-          ) : null}
-
-          {total === 0 ? (
-            <Text style={styles.emptyText}>
-              La liste est vide. Ajoute ce qui manque à la maison, en bas de l’écran.
-            </Text>
-          ) : toBuyCount === 0 ? (
-            // Tout est pris : le chat, et on rentre.
-            <View style={styles.done}>
-              <SignatureCat size={64} />
-              <Text style={styles.doneTitle}>Tout est pris !</Text>
-              <Text style={styles.doneText}>Bon retour à la maison.</Text>
-            </View>
-          ) : null}
-
-          {/* Pas d'animation d'entrée au premier affichage : seulement quand la liste bouge. */}
-          <LayoutAnimationConfig skipEntering>
-            <View style={styles.sections}>
-              {groups.map((group) => {
-                const groupTaken = group.items.filter((item) => item.checkedAt !== null).length;
-                const isDone = groupTaken === group.items.length;
-                const isOpen = openOverrides.get(group.key) ?? !isDone;
-                return (
-                  <AisleSection
-                    key={group.key}
-                    aisle={group.key}
-                    title={group.key === "important" ? "Indispensable" : AISLE_LABELS[group.key]}
-                    takenCount={groupTaken}
-                    total={group.items.length}
-                    isOpen={isOpen}
-                    onToggle={() => toggleSection(group.key, isOpen)}
-                  >
-                    {group.items.map(renderItem)}
-                  </AisleSection>
-                );
-              })}
-            </View>
-          </LayoutAnimationConfig>
-
-          {takenCount > 0 || toBuyCount > 0 ? (
-            <View style={styles.footerLinks}>
-              {takenCount > 0 ? (
-                <TextButton
-                  label={
-                    takenCount > 1
-                      ? `Retirer les ${takenCount} articles pris`
-                      : "Retirer l’article pris"
-                  }
-                  onPress={handleClear}
-                  isDisabled={isClearing}
-                />
-              ) : null}
-              <TextButton
-                label="Ordre des rayons"
-                onPress={() => router.push({ pathname: "/courses/rayons", params: { groupId } })}
-              />
-            </View>
-          ) : null}
-        </ScrollView>
-
-        {/* L'ajout en bas, sous le pouce : on remplit la liste sans remonter. */}
-        <View
-          style={[
-            styles.dock,
-            {
-              // Clavier ouvert, il recouvre la barre Android : la marge de la fenêtre suffit.
-              paddingBottom: (isKeyboardVisible ? insets.bottom : bottomInset) + theme.spacing.sm,
-            },
-          ]}
-        >
-          {isSuggesting ? (
-            <View style={styles.suggestions}>
-              <Text style={styles.suggestionsTitle} accessibilityRole="header">
-                {label.trim() === "" ? "Souvent acheté" : "Déjà acheté"}
-              </Text>
-              {suggestions.map((suggestion, index) => (
-                <Pressable
-                  key={suggestion.label}
-                  onPress={() => handleAddSuggestion(suggestion)}
-                  disabled={addingSuggestion !== null}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Ajouter ${suggestion.label}${suggestion.quantity ? `, ${suggestion.quantity}` : ""}${suggestion.isImportant ? ", indispensable" : ""}`}
-                  style={({ pressed }) => [
-                    styles.suggestion,
-                    index > 0 && styles.suggestionBorder,
-                    (pressed || addingSuggestion === suggestion.label) && styles.rowPressed,
-                  ]}
-                >
-                  {suggestion.isImportant ? (
-                    <MaterialCommunityIcons name="star" size={18} color={theme.colors.star} />
-                  ) : (
-                    <Feather name="rotate-ccw" size={16} color={theme.colors.textMuted} />
-                  )}
-                  <Text style={styles.suggestionLabel} numberOfLines={1}>
-                    {suggestion.label}
-                  </Text>
-                  {suggestion.quantity ? (
-                    <Text style={styles.quantity}>{suggestion.quantity}</Text>
-                  ) : null}
-                  {addingSuggestion === suggestion.label ? (
-                    <ActivityIndicator size="small" color={theme.colors.primary} />
-                  ) : (
-                    <Feather name="plus" size={20} color={theme.colors.primary} />
-                  )}
-                </Pressable>
-              ))}
-            </View>
-          ) : null}
-          <View style={styles.composer}>
-            <View style={[styles.composerField, labelError !== null && styles.composerFieldError]}>
-              <TextInput
-                value={label}
-                onChangeText={setLabel}
-                placeholder="Ajouter un article…"
-                placeholderTextColor={theme.colors.placeholder}
-                accessibilityLabel="Article à ajouter"
-                autoCapitalize="sentences"
-                maxLength={SHOPPING_LABEL_MAX_LENGTH}
-                editable={!isAdding}
-                onSubmitEditing={handleAdd}
-                onFocus={() => setIsLabelFocused(true)}
-                onBlur={() => setIsLabelFocused(false)}
-                submitBehavior="submit"
-                style={styles.composerInput}
-              />
-              <View style={styles.composerDivider} />
-              <TextInput
-                value={quantity}
-                onChangeText={setQuantity}
-                placeholder="Qté"
-                placeholderTextColor={theme.colors.placeholder}
-                accessibilityLabel="Quantité, facultatif"
-                maxLength={SHOPPING_QUANTITY_MAX_LENGTH}
-                editable={!isAdding}
-                onSubmitEditing={handleAdd}
-                style={styles.composerQuantity}
-              />
-            </View>
-            <Pressable
-              onPress={handleAdd}
-              disabled={isAdding}
-              accessibilityRole="button"
-              accessibilityLabel="Ajouter"
-              accessibilityState={{ busy: isAdding }}
-              style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}
-            >
-              {isAdding ? (
-                <ActivityIndicator color={theme.colors.onPrimary} />
-              ) : (
-                <Feather name="plus" size={24} color={theme.colors.onPrimary} />
-              )}
-            </Pressable>
-          </View>
-          {labelError ? (
-            <Text
-              style={styles.error}
-              accessibilityRole="alert"
-              accessibilityLiveRegion="assertive"
-            >
-              {labelError}
-            </Text>
-          ) : null}
         </View>
-      </KeyboardAvoidingView>
+
+        <ShoppingTripCard
+          trips={list.trips}
+          userId={userId}
+          nameOf={(profileId) => list.members.get(profileId)?.name ?? "Quelqu’un"}
+          isBusy={isTripBusy}
+          onEnd={handleEndTrip}
+        />
+
+        {/* L'aide : affichée d'elle-même la première fois, puis par le « ? » du titre. Trois
+              gestes, un par ligne, plutôt qu'un paragraphe. */}
+        {help.isVisible && total > 0 ? (
+          <HelpCard
+            onClose={help.dismiss}
+            lines={[
+              { icon: "check-circle", text: "Touche un article pour le cocher" },
+              {
+                icon: "more-horizontal",
+                text: "Ce bouton ou un appui long : modifier, changer de rayon",
+              },
+              { icon: "chevron-down", text: "Touche un rayon pour le replier" },
+              { icon: "star", text: "L’étoile : en tête de liste, à chaque fois qu’il revient" },
+            ]}
+          />
+        ) : null}
+
+        {notice ? (
+          <Text style={styles.notice} accessibilityLiveRegion="polite">
+            {notice}
+          </Text>
+        ) : null}
+        {error ? (
+          <Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="assertive">
+            {error}
+          </Text>
+        ) : null}
+
+        {total === 0 ? (
+          <Text style={styles.emptyText}>
+            La liste est vide. Touche « Ajouter » pour noter ce qui manque à la maison.
+          </Text>
+        ) : toBuyCount === 0 ? (
+          // Tout est pris : le chat, et on rentre.
+          <View style={styles.done}>
+            <SignatureCat size={64} />
+            <Text style={styles.doneTitle}>Tout est pris !</Text>
+            <Text style={styles.doneText}>Bon retour à la maison.</Text>
+          </View>
+        ) : null}
+
+        {/* Pas d'animation d'entrée au premier affichage : seulement quand la liste bouge. */}
+        <LayoutAnimationConfig skipEntering>
+          <View style={styles.sections}>
+            {groups.map((group) => {
+              const groupTaken = group.items.filter((item) => item.checkedAt !== null).length;
+              const isDone = groupTaken === group.items.length;
+              const isOpen = openOverrides.get(group.key) ?? !isDone;
+              return (
+                <AisleSection
+                  key={group.key}
+                  aisle={group.key}
+                  title={group.key === "important" ? "Indispensable" : AISLE_LABELS[group.key]}
+                  takenCount={groupTaken}
+                  total={group.items.length}
+                  isOpen={isOpen}
+                  onToggle={() => toggleSection(group.key, isOpen)}
+                >
+                  {group.items.map(renderItem)}
+                </AisleSection>
+              );
+            })}
+          </View>
+        </LayoutAnimationConfig>
+
+        {takenCount > 0 || toBuyCount > 0 ? (
+          <View style={styles.footerLinks}>
+            {takenCount > 0 ? (
+              <TextButton
+                label={
+                  takenCount > 1
+                    ? `Retirer les ${takenCount} articles pris`
+                    : "Retirer l’article pris"
+                }
+                onPress={handleClear}
+                isDisabled={isClearing}
+              />
+            ) : null}
+            <TextButton
+              label="Ordre des rayons"
+              onPress={() => router.push({ pathname: "/courses/rayons", params: { groupId } })}
+            />
+          </View>
+        ) : null}
+      </ScrollView>
+
+      {/* Ajouter est un moment à part (maquette du 30/11) : en magasin, la liste garde tout
+          l'écran ; le bouton flotte sous le pouce et ouvre la feuille d'ajout. */}
+      <Pressable
+        onPress={() => router.push({ pathname: "/courses/ajouter", params: { groupId } })}
+        accessibilityRole="button"
+        accessibilityLabel="Ajouter des articles"
+        style={({ pressed }) => [
+          styles.fab,
+          { bottom: bottomInset + theme.spacing.lg },
+          pressed && styles.pressed,
+        ]}
+      >
+        <Feather name="plus" size={24} color={theme.colors.onPrimary} />
+        <Text style={styles.fabLabel}>Ajouter</Text>
+      </Pressable>
     </View>
   );
 }
@@ -858,82 +632,25 @@ function createStyles({ colors, spacing, radius, control, fonts, fontSize }: The
       paddingHorizontal: spacing.xs,
     },
 
-    // « Rangé dans Autres » : un bandeau teinté avec son action.
-    unsorted: {
+    // Le bouton flottant (extended FAB) : en bas à droite, sous le pouce, au-dessus de la liste.
+    fab: {
+      position: "absolute",
+      right: spacing.lg,
+      height: control.lg + 8,
       flexDirection: "row",
       alignItems: "center",
       gap: spacing.sm,
       paddingLeft: spacing.lg,
-      paddingRight: spacing.xs,
+      paddingRight: spacing.xl,
       borderRadius: radius.lg,
-      backgroundColor: colors.surface2,
-    },
-    unsortedText: { flex: 1, color: colors.text, fontSize: fontSize.small },
-
-    // Le dock du bas : le champ d'ajout, et au-dessus, quand il a la main, les suggestions.
-    dock: {
-      gap: spacing.sm,
-      paddingTop: spacing.sm,
-      paddingHorizontal: spacing.md,
-      backgroundColor: colors.background,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: colors.border,
-    },
-    // Les suggestions : une liste groupée, une ligne par article, toute la ligne ajoute.
-    suggestions: {
-      overflow: "hidden",
-      borderRadius: radius.lg,
-      backgroundColor: colors.surface,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: colors.border,
-    },
-    suggestionsTitle: {
-      paddingHorizontal: spacing.lg,
-      paddingTop: spacing.sm,
-      paddingBottom: spacing.xs,
-      color: colors.textMuted,
-      fontSize: fontSize.small,
-      fontWeight: "600",
-    },
-    suggestion: {
-      minHeight: 44,
-      flexDirection: "row",
-      alignItems: "center",
-      gap: spacing.md,
-      paddingHorizontal: spacing.lg,
-    },
-    suggestionBorder: {
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: colors.border,
-    },
-    suggestionLabel: { flex: 1, color: colors.text, fontSize: fontSize.body },
-    composer: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-    composerField: {
-      flex: 1,
-      minWidth: 0,
-      height: control.lg,
-      flexDirection: "row",
-      alignItems: "center",
-      gap: spacing.sm,
-      paddingLeft: 18,
-      paddingRight: spacing.sm,
-      borderRadius: radius.pill,
-      borderWidth: 1.5,
-      borderColor: colors.inputBorder,
-      backgroundColor: colors.surface,
-    },
-    composerFieldError: { borderColor: colors.danger },
-    composerInput: { flex: 1, minWidth: 0, color: colors.text, fontSize: fontSize.body },
-    composerDivider: { width: 1, height: 24, backgroundColor: colors.border },
-    composerQuantity: { width: 52, color: colors.text, fontSize: fontSize.body },
-    addButton: {
-      width: control.lg,
-      height: control.lg,
-      borderRadius: radius.pill,
-      alignItems: "center",
-      justifyContent: "center",
       backgroundColor: colors.primary,
+      shadowColor: "#000",
+      shadowOpacity: 0.18,
+      shadowRadius: 10,
+      shadowOffset: { width: 0, height: 4 },
+      elevation: 4,
     },
+    fabLabel: { color: colors.onPrimary, fontSize: fontSize.body, fontWeight: "700" },
 
     pressed: { opacity: 0.6 },
     error: { color: colors.danger, fontSize: fontSize.small },
