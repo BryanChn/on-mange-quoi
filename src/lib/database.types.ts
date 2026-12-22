@@ -659,6 +659,11 @@ isOneToOne: false
 "meal_news_count":
 { Args: { "since": string,"target_group_id": string }; Returns: number
                            },
+"orphan_photos":
+{ Args: { "max_count"?: number,"reference_time"?: string }; Returns: {
+              "bucket_id": string,"name": string
+            }[]
+                           },
 "proposal_has_votes":
 { Args: { "target_proposal_id": string }; Returns: boolean
                            },

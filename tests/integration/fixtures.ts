@@ -453,3 +453,30 @@ export async function deleteBaseRecipe(recipeId: string): Promise<void> {
   const { error } = await admin.from("recipes").delete().eq("id", recipeId);
   if (error) throw error;
 }
+
+// ─── photos orphelines (orphan_photos, purge-photos) ─────
+// Clé admin : la liste traverse tous les foyers, elle est réservée à service_role.
+
+// Ce que purge-photos effacerait à l'heure choisie, sous la forme « bucket/chemin ».
+export async function orphanPhotos(referenceTime: Date): Promise<string[]> {
+  const { data, error } = await admin.rpc("orphan_photos", {
+    reference_time: referenceTime.toISOString(),
+    max_count: 100000,
+  });
+  if (error) throw error;
+  return data.map((photo) => `${photo.bucket_id}/${photo.name}`);
+}
+
+// Un fichier que rien ne référence, déposé directement (comme un envoi abandonné).
+export async function uploadStrayPhoto(bucket: string, path: string): Promise<void> {
+  const { error } = await admin.storage
+    .from(bucket)
+    .upload(path, new Uint8Array(2048).fill(5), { contentType: "image/jpeg", upsert: true });
+  if (error) throw error;
+}
+
+export async function removePhotos(bucket: string, paths: string[]): Promise<void> {
+  if (paths.length === 0) return;
+  const { error } = await admin.storage.from(bucket).remove(paths);
+  if (error) throw error;
+}
