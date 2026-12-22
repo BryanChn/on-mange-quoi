@@ -33,7 +33,7 @@ Contact pour toute question sur tes données : **omq.app@gmail.com**.
 | « Je pars faire les courses » : qui part, et quand | Prévenir les autres membres du foyer, puis prévenir celui qui fait les courses de ce qu'ils ajoutent pendant une heure | Les membres du foyer |
 | Recettes : titre, parts, ingrédients, étapes, photo facultative, auteur | Le carnet de recettes du foyer. Les calories affichées sont des estimations calculées à partir de la table publique Ciqual (Anses), pas un conseil de santé | Les membres du foyer |
 | Réglages de notification (par type, et par repas) | Ne t'envoyer que les notifications que tu as gardées | Personne (utilisé uniquement par le serveur) |
-| Jeton de notification du téléphone | T'envoyer les notifications : vote lancé, rappel unique, plat décidé, nouvelles d'un repas, liste de courses | Personne (utilisé uniquement par le serveur) |
+| Jeton de notification du téléphone | T'envoyer les notifications : vote lancé, nouveaux plats proposés, rappel unique, plat décidé, nouvelles d'un repas, liste de courses | Personne (utilisé uniquement par le serveur) |
 | Tentatives de code de repas (date seulement) | Bloquer les essais en rafale de codes d'invitation | Personne (utilisé uniquement par le serveur) |
 | Journaux techniques (adresse IP, date des requêtes) | Sécurité et résolution de pannes | Notre hébergeur, conservés quelques jours au plus |
 

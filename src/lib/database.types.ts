@@ -405,6 +405,30 @@ isOneToOne: false
       referencedColumns: ["group_id","profile_id"]
     }
                   ]
+                },"vote_new_dish_notices": {
+                  Row: {
+                    "profile_id": string,"sent_at": string,"session_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "profile_id": string,"sent_at"?: string,"session_id": string
+                  }
+                  Update: {
+                    "profile_id"?: string,"sent_at"?: string,"session_id"?: string
+                  }
+                  Relationships: []
+                },"vote_new_dishes_pending": {
+                  Row: {
+                    "session_id": string,"since": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "session_id": string,"since": string
+                  }
+                  Update: {
+                    "session_id"?: string,"since"?: string
+                  }
+                  Relationships: []
                 },"vote_sessions": {
                   Row: {
                     "closed_at": string | null,"created_at": string,"decided_by": Database["public"]['Enums']["decision_method"] | null,"group_id": string,"id": string,"moment": Database["public"]['Enums']["meal_moment"] | null,"organizer_id": string | null,"reminder_sent_at": string | null,"status": Database["public"]['Enums']["session_status"],"topic": Database["public"]['Enums']["vote_topic"],"winner_proposal_id": string | null
@@ -691,6 +715,9 @@ isOneToOne: false
 { Args: { "reference_time"?: string }; Returns: number
                            },
 "send_meal_digests":
+{ Args: { "reference_time"?: string }; Returns: number
+                           },
+"send_new_dish_notices":
 { Args: { "reference_time"?: string }; Returns: number
                            },
 "send_shopping_additions":

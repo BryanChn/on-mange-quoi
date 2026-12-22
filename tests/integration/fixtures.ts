@@ -480,3 +480,35 @@ export async function removePhotos(bucket: string, paths: string[]): Promise<voi
   const { error } = await admin.storage.from(bucket).remove(paths);
   if (error) throw error;
 }
+
+// ─── nouveaux plats (send_new_dish_notices) ──────────────
+// Clé admin : la file est invisible pour l'app, la fonction réservée à pg_cron et service_role.
+
+// L'heure du premier nouveau plat en attente pour ce vote, ou null s'il n'y en a pas.
+export async function newDishesPendingSince(sessionId: string): Promise<string | null> {
+  const { data, error } = await admin
+    .from("vote_new_dishes_pending")
+    .select("since")
+    .eq("session_id", sessionId)
+    .maybeSingle();
+  if (error) throw error;
+  return data?.since ?? null;
+}
+
+// Antidate la file d'un vote (simule « premier plat proposé à 18 h »).
+export async function setNewDishesSince(sessionId: string, since: Date): Promise<void> {
+  const { error } = await admin
+    .from("vote_new_dishes_pending")
+    .update({ since: since.toISOString() })
+    .eq("session_id", sessionId);
+  if (error) throw error;
+}
+
+// Exécute ce que pg_cron lance toutes les 5 minutes, à l'heure choisie.
+export async function sendNewDishNotices(referenceTime: Date): Promise<number> {
+  const { data, error } = await admin.rpc("send_new_dish_notices", {
+    reference_time: referenceTime.toISOString(),
+  });
+  if (error) throw error;
+  return data;
+}
