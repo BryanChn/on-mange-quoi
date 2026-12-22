@@ -1,6 +1,6 @@
-// notify-vote : envoie les notifications push d'un vote (lancement, résultat, rappel).
-// Appelée par le trigger notify_vote_session et par send_vote_reminders (pg_net), jamais
-// par l'app.
+// notify-vote : envoie les notifications push d'un vote (lancement, résultat, rappel,
+// nouveaux plats). Appelée par le trigger notify_vote_session, send_vote_reminders et
+// send_new_dish_notices (pg_net), jamais par l'app.
 
 import {
   internalError,
@@ -10,7 +10,18 @@ import {
   sendPushMessages,
   serviceClient,
 } from "../_shared/server.ts";
-import { buildMessages, menuIfLast, notificationCategory, parseNotifyRequest, type MealMode, type MenuDish, type VoteTopic } from "./messages.ts";
+import {
+  buildMessages,
+  menuIfLast,
+  notificationCategory,
+  notifiedProfileIds,
+  parseNotifyRequest,
+  type MealMode,
+  type MenuDish,
+  type MessageInput,
+  type ProposalSnapshot,
+  type VoteTopic,
+} from "./messages.ts";
 
 Deno.serve(async (request) => {
   const rejected = rejectUnlessInternal(request);
@@ -34,7 +45,9 @@ Deno.serve(async (request) => {
   const expectedStatus = notify.event === "closed" ? "closed" : "open";
   if (session.status !== expectedStatus) return json(200, { sent: 0, skipped: "stale_event" });
 
-  const [groupResult, organizerResult, winnerResult, membersResult, proposalsResult] = await Promise.all([
+  // Rappel et nouveaux plats : les plats, qui les a proposés et cochés, relus à l'envoi.
+  const needsProposals = notify.event === "reminder" || notify.event === "new_dishes";
+  const [groupResult, organizerResult, winnerResult, membersResult, proposalsResult, noticesResult] = await Promise.all([
     supabase.from("groups").select("name, soiree_mode").eq("id", session.group_id).single(),
     session.organizer_id
       ? supabase.from("profiles").select("display_name").eq("id", session.organizer_id).maybeSingle()
@@ -43,12 +56,18 @@ Deno.serve(async (request) => {
       ? supabase.from("proposals").select("name").eq("id", session.winner_proposal_id).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
     supabase.from("group_members").select("profile_id").eq("group_id", session.group_id),
-    // Rappel : qui a déjà proposé ou voté, relu au moment de l'envoi.
-    notify.event === "reminder"
-      ? supabase.from("proposals").select("proposed_by, votes(profile_id)").eq("session_id", session.id)
+    needsProposals
+      ? supabase
+          .from("proposals")
+          .select("name, proposed_by, created_at, votes(profile_id, created_at)")
+          .eq("session_id", session.id)
+      : Promise.resolve({ data: [], error: null }),
+    // Nouveaux plats : déjà prévenus pour ce vote, une fois suffit.
+    notify.event === "new_dishes"
+      ? supabase.from("vote_new_dish_notices").select("profile_id").eq("session_id", session.id)
       : Promise.resolve({ data: [], error: null }),
   ]);
-  const readError = [groupResult, organizerResult, winnerResult, membersResult, proposalsResult].find(
+  const readError = [groupResult, organizerResult, winnerResult, membersResult, proposalsResult, noticesResult].find(
     (result) => result.error,
   )?.error;
   if (readError) return internalError("Lecture du groupe", readError);
@@ -88,7 +107,14 @@ Deno.serve(async (request) => {
     return internalError("Lecture des réglages et des jetons", error);
   }
 
-  const messages = buildMessages({
+  const proposals: ProposalSnapshot[] = (proposalsResult.data ?? []).map((proposal) => ({
+    name: proposal.name,
+    proposedBy: proposal.proposed_by,
+    createdAt: proposal.created_at,
+    votes: proposal.votes.map((vote) => ({ profileId: vote.profile_id, createdAt: vote.created_at })),
+  }));
+
+  const input: MessageInput = {
     event: notify.event,
     sessionId: session.id,
     groupName: groupResult.data!.name,
@@ -100,11 +126,24 @@ Deno.serve(async (request) => {
     organizerName: organizerResult.data?.display_name ?? null,
     winnerName: winnerResult.data?.name ?? null,
     recipients,
-    participantIds: (proposalsResult.data ?? []).flatMap((proposal) => [
-      ...(proposal.proposed_by ? [proposal.proposed_by] : []),
-      ...proposal.votes.map((vote) => vote.profile_id),
-    ]),
-  });
+    proposals,
+    since: notify.since,
+    alreadyNotifiedIds: (noticesResult.data ?? []).map((notice) => notice.profile_id),
+  };
 
-  return json(200, await sendPushMessages(supabase, messages));
+  // Noté avant l'envoi : un envoi raté ne doit pas en déclencher un deuxième plus tard.
+  if (notify.event === "new_dishes") {
+    const notified = notifiedProfileIds(input);
+    if (notified.length > 0) {
+      const { error } = await supabase
+        .from("vote_new_dish_notices")
+        .upsert(
+          notified.map((profileId) => ({ session_id: session.id, profile_id: profileId })),
+          { onConflict: "session_id,profile_id", ignoreDuplicates: true },
+        );
+      if (error) return internalError("Note des membres prévenus", error);
+    }
+  }
+
+  return json(200, await sendPushMessages(supabase, buildMessages(input)));
 });

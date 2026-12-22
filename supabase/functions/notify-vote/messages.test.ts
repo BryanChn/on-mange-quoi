@@ -1,7 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { buildMessages, menuIfLast, notificationCategory, parseNotifyRequest, type MenuVote, type Recipient } from "./messages.ts";
+import {
+  buildMessages,
+  menuIfLast,
+  notificationCategory,
+  notifiedProfileIds,
+  parseNotifyRequest,
+  type MenuVote,
+  type ProposalSnapshot,
+  type Recipient,
+} from "./messages.ts";
 
 const SESSION_ID = "6f1c2a9e-3b4d-4e5f-8a7b-1c2d3e4f5a6b";
 const BRYAN = "00000000-0000-0000-0000-00000000000a";
@@ -24,8 +33,25 @@ const base: Omit<Parameters<typeof buildMessages>[0], "event"> = {
   organizerName: "Bryan",
   winnerName: null,
   recipients,
-  participantIds: [] as string[],
+  proposals: [] as ProposalSnapshot[],
+  since: null,
+  alreadyNotifiedIds: [] as string[],
 };
+
+// Un plat proposé par `by` à `at`, coché par les `votes` donnés ([qui, quand]).
+function dish(
+  name: string,
+  by: string | null,
+  at: string,
+  votes: [string, string][] = [],
+): ProposalSnapshot {
+  return {
+    name,
+    proposedBy: by,
+    createdAt: at,
+    votes: votes.map(([profileId, createdAt]) => ({ profileId, createdAt })),
+  };
+}
 
 const CHLOE = "00000000-0000-0000-0000-00000000000c";
 
@@ -33,7 +59,17 @@ test("parseNotifyRequest accepte un corps valide", () => {
   assert.deepEqual(parseNotifyRequest({ session_id: SESSION_ID, event: "opened" }), {
     sessionId: SESSION_ID,
     event: "opened",
+    since: null,
   });
+  assert.deepEqual(
+    parseNotifyRequest({ session_id: SESSION_ID, event: "new_dishes", since: "2026-12-22T17:00:00+00:00" }),
+    { sessionId: SESSION_ID, event: "new_dishes", since: "2026-12-22T17:00:00+00:00" },
+  );
+});
+
+test("parseNotifyRequest : nouveaux plats sans heure valide, refusé", () => {
+  assert.equal(parseNotifyRequest({ session_id: SESSION_ID, event: "new_dishes" }), null);
+  assert.equal(parseNotifyRequest({ session_id: SESSION_ID, event: "new_dishes", since: "hier" }), null);
 });
 
 test("parseNotifyRequest refuse tout le reste", () => {
@@ -44,6 +80,7 @@ test("parseNotifyRequest refuse tout le reste", () => {
   assert.deepEqual(parseNotifyRequest({ session_id: SESSION_ID, event: "reminder" }), {
     sessionId: SESSION_ID,
     event: "reminder",
+    since: null,
   });
   assert.equal(parseNotifyRequest({ session_id: SESSION_ID }), null);
 });
@@ -96,7 +133,7 @@ test("rappel : seulement les membres qui n'ont ni proposé ni voté, jamais l'or
     ...base,
     event: "reminder",
     recipients: withChloe,
-    participantIds: [COMPAGNE],
+    proposals: [dish("Pizza", BRYAN, "2026-12-22T15:00:00Z", [[COMPAGNE, "2026-12-22T15:10:00Z"]])],
   });
   assert.deepEqual(
     messages.map((message) => message.to),
@@ -107,7 +144,11 @@ test("rappel : seulement les membres qui n'ont ni proposé ni voté, jamais l'or
 });
 
 test("rappel : tout le monde a participé, aucun envoi", () => {
-  const messages = buildMessages({ ...base, event: "reminder", participantIds: [COMPAGNE] });
+  const messages = buildMessages({
+    ...base,
+    event: "reminder",
+    proposals: [dish("Pizza", COMPAGNE, "2026-12-22T15:00:00Z")],
+  });
   assert.equal(messages.length, 0);
 });
 
@@ -231,4 +272,115 @@ test("foyer : le lancement dit pour quel repas", () => {
     buildMessages({ ...base, event: "opened", moment: "soir" })[0].body,
     "Bryan lance le vote : on mange quoi ce soir ?",
   );
+});
+
+// ─── Foyer : rappel à l'approche du repas ───────────────
+
+const withChloe: Recipient[] = [...recipients, { profileId: CHLOE, token: "ExponentPushToken[telephoneChloe]" }];
+
+test("foyer, rappel : proposer ne suffit pas, il faut avoir voté", () => {
+  // La compagne a proposé sans voter, Chloé a voté : seule la compagne est relancée.
+  const messages = buildMessages({
+    ...base,
+    event: "reminder",
+    moment: "soir",
+    recipients: withChloe,
+    proposals: [
+      dish("Pizza", BRYAN, "2026-12-22T15:00:00Z", [[CHLOE, "2026-12-22T15:20:00Z"]]),
+      dish("Tacos", COMPAGNE, "2026-12-22T15:10:00Z"),
+      dish("Curry", COMPAGNE, "2026-12-22T15:11:00Z"),
+    ],
+  });
+  assert.deepEqual(
+    messages.map((message) => message.to),
+    ["ExponentPushToken[telephoneCompagne]", "ExponentPushToken[tabletteCompagne]"],
+  );
+  assert.equal(messages[0].body, "On mange quoi ce soir ? 3 plats proposés, il manque ton vote.");
+});
+
+test("foyer, rappel : le texte suit le nombre de plats", () => {
+  const reminder = (proposals: ProposalSnapshot[]) =>
+    buildMessages({ ...base, event: "reminder", moment: "midi", proposals })[0].body;
+  assert.equal(reminder([]), "On mange quoi ce midi ? Personne n'a encore proposé : lance-toi !");
+  assert.equal(
+    reminder([dish("Pizza", BRYAN, "2026-12-22T09:00:00Z")]),
+    "On mange quoi ce midi ? 1 plat proposé, il manque ton vote.",
+  );
+});
+
+// ─── Foyer : nouveaux plats ─────────────────────────────
+
+const SINCE = "2026-12-22T16:00:00+00:00";
+const newDishes = (overrides: Partial<Parameters<typeof buildMessages>[0]>) =>
+  buildMessages({ ...base, event: "new_dishes", moment: "soir", recipients: withChloe, since: SINCE, ...overrides });
+
+test("nouveaux plats : ceux qui avaient participé avant, jamais l'auteur", () => {
+  // Chloé a voté Pizza avant ; la compagne propose Tacos après : Chloé et Bryan sont prévenus.
+  const messages = newDishes({
+    proposals: [
+      dish("Pizza", BRYAN, "2026-12-22T15:00:00Z", [[CHLOE, "2026-12-22T15:30:00Z"]]),
+      dish("Tacos", COMPAGNE, "2026-12-22T16:00:00Z"),
+    ],
+  });
+  assert.deepEqual(
+    messages.map((message) => message.to),
+    ["ExponentPushToken[telephoneBryan]", "ExponentPushToken[telephoneChloe]"],
+  );
+  assert.equal(messages[0].body, "Nouveau plat pour ce soir : Tacos. Tu votes ?");
+});
+
+test("nouveaux plats : qui a coché depuis les a vus, qui est déjà prévenu ne l'est plus", () => {
+  const proposals = [
+    dish("Pizza", BRYAN, "2026-12-22T15:00:00Z", [[CHLOE, "2026-12-22T15:30:00Z"]]),
+    dish("Tacos", COMPAGNE, "2026-12-22T16:00:00Z", [[BRYAN, "2026-12-22T16:05:00Z"]]),
+  ];
+  assert.deepEqual(
+    newDishes({ proposals }).map((message) => message.to),
+    ["ExponentPushToken[telephoneChloe]"],
+  );
+  assert.equal(newDishes({ proposals, alreadyNotifiedIds: [CHLOE] }).length, 0);
+});
+
+test("nouveaux plats : personne n'avait participé, ou rien de nouveau, aucun envoi", () => {
+  // Bryan lance le vote avec trois plats : personne d'autre n'avait encore rien fait.
+  assert.equal(
+    newDishes({
+      proposals: [dish("Pizza", BRYAN, "2026-12-22T16:00:00Z"), dish("Tacos", BRYAN, "2026-12-22T16:01:00Z")],
+    }).length,
+    0,
+  );
+  assert.equal(
+    newDishes({ proposals: [dish("Pizza", BRYAN, "2026-12-22T15:00:00Z", [[CHLOE, "2026-12-22T15:30:00Z"]])] }).length,
+    0,
+  );
+});
+
+test("nouveaux plats : la liste se résume au-delà de trois", () => {
+  const before = dish("Pizza", BRYAN, "2026-12-22T15:00:00Z", [[CHLOE, "2026-12-22T15:30:00Z"]]);
+  const fresh = ["Tacos", "Curry", " Sushis ", "Quiche", "Raclette"].map((name, index) =>
+    dish(name, COMPAGNE, `2026-12-22T16:0${index}:00Z`),
+  );
+  assert.equal(
+    newDishes({ proposals: [before, ...fresh.slice(0, 2)] })[0].body,
+    "Nouveaux plats pour ce soir : Tacos, Curry. Tu votes ?",
+  );
+  assert.equal(
+    newDishes({ proposals: [before, ...fresh] })[0].body,
+    "Nouveaux plats pour ce soir : Tacos, Curry, Sushis et 2 autres. Tu votes ?",
+  );
+});
+
+test("nouveaux plats : les membres prévenus sont notés une fois chacun", () => {
+  const input = {
+    ...base,
+    event: "new_dishes" as const,
+    moment: "soir" as const,
+    recipients: withChloe,
+    since: SINCE,
+    proposals: [
+      dish("Pizza", BRYAN, "2026-12-22T15:00:00Z", [[CHLOE, "2026-12-22T15:30:00Z"]]),
+      dish("Tacos", COMPAGNE, "2026-12-22T16:00:00Z"),
+    ],
+  };
+  assert.deepEqual(notifiedProfileIds(input).sort(), [BRYAN, CHLOE].sort());
 });
