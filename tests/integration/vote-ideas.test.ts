@@ -13,7 +13,7 @@ import {
   fetchNotificationSettings,
   saveNotificationSetting,
 } from "../../src/lib/notification-settings.ts";
-import { closeSession, startSession } from "../../src/lib/votes.ts";
+import { addProposal, closeSession, startSession } from "../../src/lib/votes.ts";
 import {
   cleanUp,
   createGroup,
@@ -40,11 +40,13 @@ const DAY = "2030-01-15";
 const parisTime = (day: number, hours: number, minutes = 0) =>
   new Date(Date.UTC(2030, 0, day, hours - 1, minutes));
 
-// Foyer neuf, avec un vote lancé par Bea à `launchedAt`, clôturé ou non.
+// Foyer neuf, avec un vote lancé par Bea à `launchedAt`, un plat proposé, clôturé ou non
+// (close_session refuse un vote sans plat).
 async function foyerWithVote(moment: "midi" | "soir", launchedAt: Date, isClosed = true) {
   const groupId = await createGroup(alice, [bea]);
   await signInAs(bea);
   const sessionId = await startSession(groupId, moment);
+  assert.equal(await addProposal(sessionId, "Pizza"), true);
   if (isClosed) await closeSession(sessionId);
   await setSessionCreatedAt(sessionId, launchedAt);
   return groupId;
