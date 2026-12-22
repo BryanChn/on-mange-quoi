@@ -97,7 +97,7 @@ Si tu estimes que tes droits ne sont pas respectés, tu peux adresser une récla
 
 ## Âge minimum
 
-L'app s'adresse aux personnes de 15 ans et plus. En dessous, son utilisation se fait avec l'accord d'un parent.
+L'app s'adresse aux personnes de 16 ans et plus.
 
 ## Sécurité
 

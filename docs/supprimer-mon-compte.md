@@ -12,7 +12,7 @@ La suppression est immédiate et définitive.
 
 ## Sans l'app (par email)
 
-Si tu n'as plus l'app, écris à **omq.app@gmail.com** depuis l'adresse email de ton compte, avec l'objet « Supprimer mon compte ». Ton compte est supprimé sous 30 jours au plus, et tu reçois une confirmation.
+Si tu n'as plus l'app, écris à **omq.app@gmail.com** depuis l'adresse email de ton compte, avec l'objet « Supprimer mon compte ». Ton compte est supprimé sous 7 jours, et tu reçois une confirmation.
 
 Pour une autre demande sur tes données (copie, correction, effacement d'une partie seulement), écris à la même adresse.
 
