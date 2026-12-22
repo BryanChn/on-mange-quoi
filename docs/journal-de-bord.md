@@ -1,6 +1,6 @@
 # Journal de bord
 
-État du projet au **2026-11-30**, pour reprendre dans une nouvelle session sans rien perdre.
+État du projet au **2026-12-22**, pour reprendre dans une nouvelle session sans rien perdre.
 À lire avec `CLAUDE.md` (règles du projet), `docs/schema.md` (base de données) et `docs/backlog.md` (idées hors MVP).
 
 ## Reprendre ici
@@ -9,7 +9,7 @@
 
 #### ⏭️ Prochaine session : ce qui reste à faire
 
-Tout est mergé et en ligne (#122 à #181) : migrations jusqu'à `shopping_essentials`, mise à jour EAS du 30/11 (commit `4b1a71e`, runtime `bebbdad…`, l'APK `63ec05ef` la reçoit, aucun nouvel APK nécessaire). Claude écrit tout, je relis les PR ; il lance `db:push` et `npm run update` quand je le lui demande (migration d'abord, JavaScript ensuite). Au travail : 5G (le Wi-Fi bloque le serveur).
+Tout est mergé et en ligne jusqu'à #186 (migrations jusqu'à `vote_new_dishes`, le 22/12). **#187 (idée de vote) à mettre en ligne après son merge, dans cet ordre** : migration (`db:push`), fonction `notify-vote-idea`, puis `npm run update` (l'app lit la colonne `vote_ideas` : jamais l'app avant la base). Ce soir : vérifier que le rappel de 18 h et les nouveaux plats arrivent. Mise à jour EAS du 30/11 (commit `4b1a71e`, runtime `bebbdad…`, l'APK `63ec05ef` la reçoit, aucun nouvel APK nécessaire). Claude écrit tout, je relis les PR ; il lance `db:push` et `npm run update` quand je le lui demande (migration d'abord, JavaScript ensuite). Au travail : 5G (le Wi-Fi bloque le serveur).
 
 **0. Liste de courses validée par l'usage** (#178 à #181) : on s'en sert tous les jours depuis le 30/11 (indispensables, feuille « Ajouter », nom barré, récap). Les recettes servent peu pour l'instant : leurs tests du 27 et du 28/11 (ci-dessous) restent à faire.
 
@@ -61,6 +61,31 @@ Plus tard : filtres par régime et difficulté, peu calorique, protéines (V2) ;
 **5. Indicateur** : requête `private.feu_vert` le lundi 30/11.
 
 **6. Petit outil** : installer `ffmpeg` (`sudo apt install ffmpeg`) pour que Claude puisse lire mes vidéos d'écran.
+
+#### 🗓️ Session du 2026-12-22 : Google Play lancé, notifications de vote
+
+| PR | Contenu |
+| --- | --- |
+| #182 | Journal du 30/11, liste de courses validée par l'usage |
+| #183 | Profil de build `production` (`eas.json`) |
+| #184 | Politique de confidentialité à jour de la V1 (responsable nommé, 16 ans et plus) et `docs/supprimer-mon-compte.md` (lien de suppression pour Google) |
+| #185 | **Photos orphelines** : `orphan_photos` + Edge Function `purge-photos` chaque nuit (foyer supprimé, envoi abandonné) |
+| #186 | **Nouveaux plats** (une fois par vote et par personne) et **rappel à 11 h / 18 h** pour ceux qui n'ont pas voté |
+| #187 | **Idée de vote** à 11 h et 18 h, interrupteur dans Mon compte |
+
+**Mis en ligne le 22/12** : `notify-vote` et `purge-photos` déployées, migrations jusqu'à `vote_new_dishes`. **Play Console** : compte personnel créé (`omq.app@gmail.com`, nom du développeur : le mien), vérification d'identité en cours, statut non-trader, nom de package à enregistrer : `com.bryanchn.onmangequoi`.
+
+**Décisions du jour**
+- **Le store pour avoir de vrais retours** : le test fermé (12 testeurs, 14 jours) est ma source de retours ; les recettes servent peu (j'ai déjà les miennes), question à poser aux testeurs.
+- **Notifications** : pas une par plat, une par vote et par personne ; le rappel suit l'heure du repas ; l'idée de vote seulement pour les foyers actifs.
+- **Âge minimum 16 ans**, tranches 16-17 et 18+ dans la Play Console, catégorie « Cuisine et boissons ».
+
+**Pièges trouvés le 2026-12-22**
+- **L'option `headers` d'`expo-router` ne fait rien en `web.output: "single"`** : vérifier l'effet (export, en-têtes reçus), pas seulement que la config est acceptée.
+- **`pg_cron` tourne vraiment sur le Supabase local de la CI** : une donnée antidatée dans le passé peut partir en plein test. Dater dans le futur (2030) ce que le vrai cron ne doit pas toucher.
+- **`startSession` sans moment** : la base déduit midi ou soir de l'heure réelle, donc un test qui en dépend doit donner le moment.
+- **`gh pr update-branch`** peut échouer en silence : vérifier que la branche contient `main` (`git merge-base --is-ancestor`) avant d'attendre la CI.
+- **Mettre en ligne les fonctions avant la base** quand une migration envoie un nouvel événement : l'ancienne fonction le refuserait.
 
 #### 🗓️ Session du 2026-11-30 : liste de courses refaite après mes tests
 

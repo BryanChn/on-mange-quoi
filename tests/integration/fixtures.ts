@@ -512,3 +512,30 @@ export async function sendNewDishNotices(referenceTime: Date): Promise<number> {
   if (error) throw error;
   return data;
 }
+
+// ─── idée de vote (send_vote_ideas) ──────────────────────
+
+// Exécute ce que pg_cron lance toutes les 10 minutes, à l'heure choisie.
+export async function sendVoteIdeas(referenceTime: Date): Promise<number> {
+  const { data, error } = await admin.rpc("send_vote_ideas", {
+    reference_time: referenceTime.toISOString(),
+  });
+  if (error) throw error;
+  return data;
+}
+
+// L'idée de ce repas est-elle partie pour ce foyer ce jour-là (« 2030-01-15 ») ?
+export async function voteIdeaSent(
+  groupId: string,
+  day: string,
+  moment: "midi" | "soir",
+): Promise<boolean> {
+  const { data, error } = await admin
+    .from("vote_ideas_sent")
+    .select("group_id")
+    .eq("group_id", groupId)
+    .eq("day", day)
+    .eq("moment", moment);
+  if (error) throw error;
+  return data.length > 0;
+}

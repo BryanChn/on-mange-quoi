@@ -137,6 +137,9 @@ export function useNotificationRedirect(state: RedirectState): void {
       router.push({ pathname: "/soiree/[id]", params: { id: target.id } });
     } else if (target?.kind === "courses") {
       router.push({ pathname: "/courses/[groupId]", params: { groupId: target.id } });
+    } else if (target?.kind === "group") {
+      // Idée de vote : le foyer, où la pastille midi ou soir suit déjà l'heure.
+      router.push({ pathname: "/group/[id]", params: { id: target.id } });
     }
   }, [state, response]);
 }

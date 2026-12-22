@@ -64,9 +64,17 @@ export function NotificationSettingsCard() {
         <ListSwitchRow
           icon="bell"
           label="Votes du foyer"
-          subtitle="Un vote commence, un rappel si tu n’as rien coché, le plat choisi"
+          subtitle="Un vote commence, de nouveaux plats, un rappel si tu n’as pas voté, le plat choisi"
           value={shown.votes}
           onChange={(isOn) => handleChange("votes", isOn)}
+          isDisabled={isDisabled}
+        />
+        <ListSwitchRow
+          icon="clock"
+          label="Idée de vote"
+          subtitle="À 11 h et 18 h, si personne n’a encore lancé le vote du repas"
+          value={shown.vote_ideas}
+          onChange={(isOn) => handleChange("vote_ideas", isOn)}
           isDisabled={isDisabled}
         />
         <ListSwitchRow

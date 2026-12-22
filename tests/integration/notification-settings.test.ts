@@ -52,6 +52,7 @@ describe("réglages des notifications", () => {
       votes: true,
       meals: false,
       shopping: true,
+      vote_ideas: true,
     });
 
     await saveNotificationSetting("votes", false);
@@ -60,6 +61,7 @@ describe("réglages des notifications", () => {
       votes: false,
       meals: true,
       shopping: true,
+      vote_ideas: true,
     });
 
     await saveNotificationSetting("shopping", false);
