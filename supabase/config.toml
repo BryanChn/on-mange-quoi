@@ -433,3 +433,6 @@ verify_jwt = false
 
 [functions.purge-photos]
 verify_jwt = false
+
+[functions.notify-vote-idea]
+verify_jwt = false

@@ -105,14 +105,14 @@ isOneToOne: true
                   ]
                 },"notification_settings": {
                   Row: {
-                    "meals": boolean,"profile_id": string,"shopping": boolean,"updated_at": string,"votes": boolean
+                    "meals": boolean,"profile_id": string,"shopping": boolean,"updated_at": string,"vote_ideas": boolean,"votes": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "meals"?: boolean,"profile_id": string,"shopping"?: boolean,"updated_at"?: string,"votes"?: boolean
+                    "meals"?: boolean,"profile_id": string,"shopping"?: boolean,"updated_at"?: string,"vote_ideas"?: boolean,"votes"?: boolean
                   }
                   Update: {
-                    "meals"?: boolean,"profile_id"?: string,"shopping"?: boolean,"updated_at"?: string,"votes"?: boolean
+                    "meals"?: boolean,"profile_id"?: string,"shopping"?: boolean,"updated_at"?: string,"vote_ideas"?: boolean,"votes"?: boolean
                   }
                   Relationships: [
                     {
@@ -405,6 +405,18 @@ isOneToOne: false
       referencedColumns: ["group_id","profile_id"]
     }
                   ]
+                },"vote_ideas_sent": {
+                  Row: {
+                    "day": string,"group_id": string,"moment": Database["public"]['Enums']["meal_moment"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "day": string,"group_id": string,"moment": Database["public"]['Enums']["meal_moment"]
+                  }
+                  Update: {
+                    "day"?: string,"group_id"?: string,"moment"?: Database["public"]['Enums']["meal_moment"]
+                  }
+                  Relationships: []
                 },"vote_new_dish_notices": {
                   Row: {
                     "profile_id": string,"sent_at": string,"session_id": string
@@ -721,6 +733,9 @@ isOneToOne: false
 { Args: { "reference_time"?: string }; Returns: number
                            },
 "send_shopping_additions":
+{ Args: { "reference_time"?: string }; Returns: number
+                           },
+"send_vote_ideas":
 { Args: { "reference_time"?: string }; Returns: number
                            },
 "send_vote_reminders":
