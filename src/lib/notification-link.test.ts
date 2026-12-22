@@ -17,6 +17,10 @@ test("notificationTarget lit la liste de courses envoyée par notify-shopping", 
   assert.deepEqual(notificationTarget({ coursesGroupId: ID }), { kind: "courses", id: ID });
 });
 
+test("notificationTarget lit le foyer envoyé par notify-vote-idea", () => {
+  assert.deepEqual(notificationTarget({ groupId: ID }), { kind: "group", id: ID });
+});
+
 test("notificationTarget refuse ce qui n'est pas un identifiant", () => {
   assert.equal(notificationTarget(undefined), null);
   assert.equal(notificationTarget({}), null);

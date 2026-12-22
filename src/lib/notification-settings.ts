@@ -1,11 +1,12 @@
-// Réglages des notifications (migration notification_settings) : deux interrupteurs dans
-// Mon compte. Pas de ligne en base = tout est activé ; la ligne n'est créée qu'au premier
+// Réglages des notifications (migration notification_settings) : un interrupteur par
+// catégorie dans Mon compte. Pas de ligne en base = tout est activé ; la ligne n'est créée qu'au premier
 // interrupteur touché. Le serveur (notify-vote) lit ces réglages avant d'envoyer.
 import { getUserId, supabase } from "./supabase";
 
 // votes : les votes d'un foyer. meals : tout ce qui concerne un repas à plusieurs.
 // shopping : « Je pars faire les courses » et ce que le foyer ajoute pendant ce temps.
-export type NotificationCategory = "votes" | "meals" | "shopping";
+// vote_ideas : à 11 h et 18 h, personne n'a encore lancé le vote du repas (migration vote_ideas).
+export type NotificationCategory = "votes" | "meals" | "shopping" | "vote_ideas";
 
 export type NotificationSettings = Record<NotificationCategory, boolean>;
 
@@ -13,13 +14,14 @@ export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
   votes: true,
   meals: true,
   shopping: true,
+  vote_ideas: true,
 };
 
 export async function fetchNotificationSettings(): Promise<NotificationSettings> {
   const userId = await getUserId();
   const { data, error } = await supabase
     .from("notification_settings")
-    .select("votes, meals, shopping")
+    .select("votes, meals, shopping, vote_ideas")
     .eq("profile_id", userId)
     .maybeSingle();
   if (error) throw error;
@@ -32,6 +34,7 @@ type SettingsRow = { profile_id: string } & Partial<NotificationSettings>;
 function rowFor(userId: string, category: NotificationCategory, isOn: boolean): SettingsRow {
   if (category === "votes") return { profile_id: userId, votes: isOn };
   if (category === "meals") return { profile_id: userId, meals: isOn };
+  if (category === "vote_ideas") return { profile_id: userId, vote_ideas: isOn };
   return { profile_id: userId, shopping: isOn };
 }
 
