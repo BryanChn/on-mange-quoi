@@ -11,10 +11,7 @@
 
 Tout est mergé et en ligne (#122 à #181) : migrations jusqu'à `shopping_essentials`, mise à jour EAS du 30/11 (commit `4b1a71e`, runtime `bebbdad…`, l'APK `63ec05ef` la reçoit, aucun nouvel APK nécessaire). Claude écrit tout, je relis les PR ; il lance `db:push` et `npm run update` quand je le lui demande (migration d'abord, JavaScript ensuite). Au travail : 5G (le Wi-Fi bloque le serveur).
 
-**0. À tester : la liste de courses du 30/11** (#178 à #181)
-- **Indispensables retenus** : étoiler un article, le cocher, « Ranger la liste » ; il revient sous « Il manque » dans « Ajouter », étoilé quand on le rajoute. Renommer un indispensable : l'ancien nom n'est plus proposé.
-- **Feuille « Ajouter »** (bouton flottant en bas à droite) : tuiles (un toucher ajoute, un autre annule), « 500 g farine » + Entrée, un article déjà dans la liste, un article déjà coché (« Remettre à acheter »), un nom inconnu (« Choisir le rayon »). À juger : le clavier fermé à l'ouverture, 12 habituels au plus.
-- **Nom barré** au milieu des lettres (il avait l'air souligné), **récap** « Courses faites ! » quand tout est coché, puis « Ranger la liste ». À juger : pas de durée au-delà de 3 h.
+**0. Liste de courses validée par l'usage** (#178 à #181) : on s'en sert tous les jours depuis le 30/11 (indispensables, feuille « Ajouter », nom barré, récap). Les recettes servent peu pour l'instant : leurs tests du 27 et du 28/11 (ci-dessous) restent à faire.
 
 **0 bis. Fait le 28/11 : « Écrire une recette »** (#175, #176), validé sur le téléphone. Il reste à tester : le message d'erreur au-dessus d'« Enregistrer » (nom vidé, enregistrer depuis le bas) et la confirmation du retrait (un seul bouton principal).
 
