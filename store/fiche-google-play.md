@@ -9,7 +9,7 @@ Chaque phrase décrit ce que l'app fait aujourd'hui : rien de promis qui n'exist
 | --- | --- | --- |
 | Icône | `store/icone-512.png` (depuis `assets/images/omq-icon.png`) | PNG 512 × 512 |
 | Image de présentation | `store/presentation-1024x500.png` | PNG ou JPEG 1024 × 500 |
-| Captures d'écran | À prendre sur le téléphone : vote, résultat, liste de courses, recette | 2 à 8, format portrait |
+| Captures d'écran | `store/captures/vote-1080x1920.png`, `store/captures/courses-1080x1920.png` (à compléter : résultat, recette) | 2 à 8, rapport 9:16 au plus 1:2 |
 
 Régénérer l'image de présentation après un changement de `store/presentation.html` (Chromium headless de Playwright) :
 
@@ -17,6 +17,15 @@ Régénérer l'image de présentation après un changement de `store/presentatio
 chrome=$(ls -d ~/.cache/ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell | head -1)
 "$chrome" --headless --disable-gpu --hide-scrollbars --allow-file-access-from-files \
   --window-size=1024,500 --screenshot="$PWD/store/presentation-1024x500.png" "file://$PWD/store/presentation.html"
+```
+
+Captures d'écran : la capture du téléphone, **floutée** (pseudos, photos de profil) et **sans les barres du système**, va dans `store/captures/sources/<nom>.png` ; jamais l'original dans Git (le dépôt est public). Le cadre (accroche, téléphone) est dans `store/captures/cadre.html`, une entrée par capture :
+
+```bash
+for n in vote courses; do
+  "$chrome" --headless --disable-gpu --hide-scrollbars --allow-file-access-from-files --virtual-time-budget=2000 \
+    --window-size=1080,1920 --screenshot="$PWD/store/captures/$n-1080x1920.png" "file://$PWD/store/captures/cadre.html#$n"
+done
 ```
 
 ## Nom de l'app (30 caractères au plus)
