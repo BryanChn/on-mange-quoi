@@ -85,6 +85,11 @@ Hors MVP, volontairement : présence, heure limite, notifications autres que le 
 En cas d'égalité, `close_session` tire au sort parmi les ex æquo, sans rien demander à l'organisateur.
 Le tirage s'affiche comme une **roulette animée** sur tous les téléphones. Le résultat est tiré **une seule fois** et enregistré en base ; l'animation se contente de s'arrêter sur ce résultat, pour que tout le monde voie le même plat. La façon dont le gagnant a été désigné est enregistrée (`vote`, `tirage`, `organisateur`).
 
+### Signaler et retirer (tranché le 2026-12-24, exigé par Google Play)
+
+- **Signaler** un membre (écran Membres du foyer) ou une recette du carnet : une raison, quelques mots facultatifs. Le signalement va au développeur (table `reports`, invisible pour l'app), traité sous 48 h ; la personne n'est pas prévenue. 20 signalements par jour et par personne au plus.
+- **Retirer du foyer** : le responsable (owner) seulement, jamais lui-même. Ses plats et ses recettes restent ; le code d'invitation change, l'ancien ne fait plus entrer personne. C'est le « bloquer » d'un foyer privé. Un repas à plusieurs garde son propre « retirer une personne ».
+
 ## V1 · Cuisiner : repas à plusieurs (en cours, tranché le 2026-11-23)
 
 Nom affiché « repas » depuis le 2026-11-24 (« soirée » était trop étroit : un midi, un goûter). Le code, la base et les routes gardent « soirée » (`kind = 'soiree'`, `/soiree/…`) : invisible pour l'utilisateur, et un renommage demanderait une migration sans bénéfice.

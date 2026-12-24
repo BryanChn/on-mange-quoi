@@ -34,6 +34,7 @@ Contact pour toute question sur tes données : **omq.app@gmail.com**.
 | Recettes : titre, parts, ingrédients, étapes, photo facultative, auteur | Le carnet de recettes du foyer. Les calories affichées sont des estimations calculées à partir de la table publique Ciqual (Anses), pas un conseil de santé | Les membres du foyer |
 | Réglages de notification (par type, et par repas) | Ne t'envoyer que les notifications que tu as gardées | Personne (utilisé uniquement par le serveur) |
 | Jeton de notification du téléphone | T'envoyer les notifications : vote lancé, nouveaux plats proposés, rappel unique, idée de vote (à 11 h et 18 h si personne n'a lancé le vote), plat décidé, nouvelles d'un repas, liste de courses | Personne (utilisé uniquement par le serveur) |
+| Signalements : la personne ou la recette signalée, la raison, quelques mots facultatifs, qui signale | Permettre au développeur d'agir contre un contenu ou un comportement inacceptable | Le développeur seulement ; la personne signalée n'est pas prévenue |
 | Tentatives de code de repas (date seulement) | Bloquer les essais en rafale de codes d'invitation | Personne (utilisé uniquement par le serveur) |
 | Journaux techniques (adresse IP, date des requêtes) | Sécurité et résolution de pannes | Notre hébergeur, conservés quelques jours au plus |
 
@@ -75,6 +76,7 @@ Quand un prestataire traite des données hors de l'Union européenne, ce transfe
 | Jeton de notification | Effacé à la déconnexion ou à la suppression du compte |
 | Suivi d'envoi d'une notification | Effacé dans l'heure qui suit l'envoi |
 | Tentatives de code de repas | Effacées avec ton compte |
+| Signalements | Supprimés avec le foyer concerné ; ton nom en est retiré si tu supprimes ton compte |
 | Journaux techniques | Quelques jours au plus |
 
 ## Supprimer ton compte
