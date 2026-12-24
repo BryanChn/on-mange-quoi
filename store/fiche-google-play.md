@@ -43,38 +43,25 @@ Le vote du foyer pour décider quoi manger, plus les courses et les recettes.
 ## Description complète (4 000 caractères au plus)
 
 ```text
-« On mange quoi ce soir ? » Une question, dix réponses, et au bout de vingt minutes, toujours rien. On mange quoi ? transforme ce débat en décision collective : de « on mange quoi ? » à « c'est réglé » en moins de deux minutes.
+« On mange quoi ce soir ? » La question qui tourne en rond tous les soirs. Avec On mange quoi ?, ton foyer décide ensemble en deux minutes, sans débat et sans que personne n'impose son choix.
 
-LE VOTE DU FOYER
-• Chacun propose des plats, puis coche tous ceux qui lui font envie (vote par approbation).
-• Les votes s'affichent en direct sur tous les téléphones.
-• Le plat qui a le plus de votes gagne. En cas d'égalité, une roulette tire au sort, la même pour tout le monde : personne n'impose son choix.
-• Ce midi ou ce soir : chaque vote dit pour quel repas il compte.
-• Les notifications vont à l'essentiel : un vote commence, de nouveaux plats arrivent, il manque ton vote avant le repas, le plat est choisi. Et si personne n'a lancé le vote à 11 h ou 18 h, l'app vous le rappelle. Chaque type de notification se coupe dans Mon compte.
+ON VOTE, C'EST RÉGLÉ
+Chacun propose ses idées et coche tout ce qui lui fait envie. Les votes s'affichent en direct et le plat préféré gagne. Égalité ? Une roulette tranche, la même sur tous les téléphones.
 
-LES REPAS À PLUSIEURS
-• On se commande un truc : vote du resto, puis chacun écrit sa commande, en direct. Le responsable a le récapitulatif pour le comptoir.
-• On va au resto : le vote du resto, et c'est décidé.
-• On mange chez quelqu'un : un vote par sujet (apéro, entrée, plat, dessert) et « qui apporte quoi », visible par tous.
-• Les invités n'ont pas besoin de l'app : un lien partagé sur WhatsApp ou par SMS s'ouvre dans le navigateur, avec un simple pseudo.
-• Le repas et les comptes invités sont effacés après le repas.
+PERSONNE N'EST OUBLIÉ
+Une notification quand un vote commence, un petit rappel avant le repas si tu n'as pas voté, et le plat choisi dès qu'il est décidé. Chaque notification se règle dans ton compte.
 
-LA LISTE DE COURSES DU FOYER
-• Une liste partagée, suivie en direct, rangée par rayon dans l'ordre de votre magasin.
-• On coche ce qu'on a pris, les autres le voient tout de suite.
-• « Je pars faire les courses » : le foyer est prévenu, et ce qu'il ajoute pendant que tu es au magasin t'est envoyé.
-• Les articles habituels reviennent en un toucher, les indispensables passent en tête.
+LES REPAS ENTRE AMIS
+Commande groupée, resto ou repas chez quelqu'un : on vote, chacun note sa commande ou ce qu'il apporte, et tout le monde suit en direct. Tes invités n'ont même pas besoin de l'app : un lien WhatsApp suffit.
+
+LA LISTE DE COURSES PARTAGÉE
+Une seule liste pour tout le foyer, rangée par rayon. Tu coches ce que tu prends, les autres le voient tout de suite. Et quand tu pars au magasin, ce qu'ils ajoutent t'arrive directement.
 
 LE CARNET DE RECETTES
-• Un carnet par foyer, partagé et modifiable par tous.
-• Des recettes de base écrites pour l'app, à copier dans le carnet et à adapter.
-• Calories et macros par part, estimées à partir de la table Ciqual de l'Anses (une estimation, jamais un conseil de santé).
-• Une recette gagne le vote ? Ses ingrédients passent sur la liste de courses (tu décoches ce que tu as déjà), et le mode cuisine affiche une étape par écran.
+Tes recettes de famille au même endroit, plus des recettes de base à adapter. Une recette gagne le vote ? Ses ingrédients filent sur la liste de courses.
 
-TES DONNÉES
-• Pas de publicité, pas de pistage, pas de revente de données.
-• Chaque foyer ne voit que ses propres données.
-• Tu peux supprimer ton compte à tout moment, dans l'app.
+SANS PUB, SANS PISTAGE
+Tes données restent dans ton foyer : aucune publicité, aucune revente. Tu peux supprimer ton compte quand tu veux.
 
-On mange quoi ? est développée par un développeur indépendant, pour sa famille d'abord. Une idée, un souci ? Écris à omq.app@gmail.com.
+Une idée, un souci ? Écris à omq.app@gmail.com.
 ```
