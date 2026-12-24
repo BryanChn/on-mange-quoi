@@ -8,6 +8,7 @@ import { TextButton } from "@/components/text-button";
 import { TextField } from "@/components/text-field";
 import { supabase } from "@/lib/supabase";
 import { failureMessage } from "@/lib/network-errors";
+import { isReviewEmail, ReviewSignInError, signInAsReviewer } from "@/lib/review-account";
 import { useTheme, type Theme } from "@/theme";
 
 const RESEND_DELAY_MS = 60_000;
@@ -16,6 +17,17 @@ function getCodeError(cleanCode: string): string | null {
   if (cleanCode === "") return "Entre le code à 6 chiffres reçu par email.";
   if (!/^\d{6}$/.test(cleanCode)) return "Il faut les 6 chiffres du code.";
   return null;
+}
+
+// Compte de démonstration : ce que l'écran dit quand review-sign-in refuse.
+function reviewErrorMessage(error: unknown): string {
+  if (error instanceof ReviewSignInError) {
+    if (error.reason === "wrong_password") return "Mot de passe incorrect.";
+    if (error.reason === "disabled") {
+      return "Le compte de démonstration n’est pas ouvert sur ce serveur.";
+    }
+  }
+  return failureMessage("La connexion n’a pas marché", error);
 }
 
 function getSecondsLeft(resendAvailableAt: number, now: number): number {
@@ -37,6 +49,8 @@ export default function Verify() {
   // L'heure courante vit dans un state : un rendu React ne doit pas appeler Date.now().
   const [now, setNow] = useState(() => Date.now());
   const secondsLeft = getSecondsLeft(resendAvailableAt, now);
+  // Compte de démonstration (vérificateurs de Google Play) : un mot de passe, pas de code.
+  const isReviewer = isReviewEmail(email ?? "");
 
   // Rafraîchit l'heure chaque seconde pour que le compte à rebours avance à l'écran.
   useEffect(() => {
@@ -70,7 +84,27 @@ export default function Verify() {
     }
   }
 
+  async function handleReviewerSignIn() {
+    if (code === "") {
+      setError("Entre le mot de passe du compte de démonstration.");
+      return;
+    }
+    setError(null);
+    setIsVerifying(true);
+    try {
+      await signInAsReviewer(code);
+    } catch (error) {
+      setError(reviewErrorMessage(error));
+    } finally {
+      setIsVerifying(false);
+    }
+  }
+
   async function handleVerify() {
+    if (isReviewer) {
+      await handleReviewerSignIn();
+      return;
+    }
     const cleanCode = code.replace(/\s/g, "");
     const codeError = getCodeError(cleanCode);
     if (codeError) {
@@ -111,34 +145,53 @@ export default function Verify() {
     >
       <View style={styles.intro}>
         <Text style={styles.title} accessibilityRole="header">
-          Vérifie tes emails
+          {isReviewer ? "Compte de démonstration" : "Vérifie tes emails"}
         </Text>
         <Text style={styles.subtitle}>
-          Code envoyé à <Text style={styles.email}>{email}</Text>
+          {isReviewer ? "Mot de passe de " : "Code envoyé à "}
+          <Text style={styles.email}>{email}</Text>
         </Text>
       </View>
 
-      <TextField
-        label="Code à 6 chiffres"
-        value={code}
-        onChangeText={(text) => setCode(text.replace(/\D/g, "").slice(0, 6))}
-        error={error}
-        placeholder="123456"
-        keyboardType="number-pad"
-        autoComplete="one-time-code"
-        textContentType="oneTimeCode"
-        editable={!isVerifying}
-        onSubmitEditing={handleVerify}
-        style={styles.codeInput}
-      />
+      {isReviewer ? (
+        <TextField
+          label="Mot de passe"
+          value={code}
+          onChangeText={setCode}
+          error={error}
+          secureTextEntry
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="password"
+          textContentType="password"
+          editable={!isVerifying}
+          onSubmitEditing={handleVerify}
+        />
+      ) : (
+        <TextField
+          label="Code à 6 chiffres"
+          value={code}
+          onChangeText={(text) => setCode(text.replace(/\D/g, "").slice(0, 6))}
+          error={error}
+          placeholder="123456"
+          keyboardType="number-pad"
+          autoComplete="one-time-code"
+          textContentType="oneTimeCode"
+          editable={!isVerifying}
+          onSubmitEditing={handleVerify}
+          style={styles.codeInput}
+        />
+      )}
       <PrimaryButton label="Valider" onPress={handleVerify} isLoading={isVerifying} />
 
       <View style={styles.actions}>
-        <TextButton
-          label={secondsLeft > 0 ? `Renvoyer le code (${secondsLeft} s)` : "Renvoyer le code"}
-          onPress={handleResend}
-          isDisabled={secondsLeft > 0 || isResending}
-        />
+        {isReviewer ? null : (
+          <TextButton
+            label={secondsLeft > 0 ? `Renvoyer le code (${secondsLeft} s)` : "Renvoyer le code"}
+            onPress={handleResend}
+            isDisabled={secondsLeft > 0 || isResending}
+          />
+        )}
         <TextButton label="Changer d'email" onPress={() => router.back()} />
       </View>
     </KeyboardAvoidingView>
