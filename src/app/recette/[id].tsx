@@ -270,7 +270,23 @@ export default function RecipeScreen() {
             <Text style={styles.caption}>
               Une idée écrite pour l’app. Ajoute-la à ton carnet pour la modifier.
             </Text>
-          ) : null}
+          ) : (
+            // Une recette du carnet est écrite par un membre : on peut la signaler (Google Play).
+            <TextButton
+              label="Signaler cette recette"
+              onPress={() =>
+                router.push({
+                  pathname: "/signaler",
+                  params: {
+                    groupId: recipe.groupId ?? "",
+                    target: "recipe",
+                    targetId: recipe.id,
+                    name: recipe.title,
+                  },
+                })
+              }
+            />
+          )}
         </View>
       </ScrollView>
 

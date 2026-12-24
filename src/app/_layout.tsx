@@ -126,6 +126,8 @@ function RootNavigator() {
         <Stack.Screen name="join-group" options={{ title: "Rejoindre un groupe" }} />
         {/* Le nom du groupe est le grand titre de l'écran : l'en-tête ne garde que le retour. */}
         <Stack.Screen name="group/[id]" options={{ title: "" }} />
+        <Stack.Screen name="membres/[groupId]" options={{ title: "" }} />
+        <Stack.Screen name="signaler" options={{ title: "" }} />
         {/* Titre : le nom du groupe, posé par l'écran une fois chargé. */}
         <Stack.Screen name="courses/index" options={{ title: "" }} />
         <Stack.Screen name="courses/[groupId]" options={{ title: "" }} />
