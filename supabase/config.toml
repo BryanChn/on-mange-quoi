@@ -436,3 +436,7 @@ verify_jwt = false
 
 [functions.notify-vote-idea]
 verify_jwt = false
+
+# Appelée par l'app avant toute connexion : pas de JWT. Protégée par le secret REVIEW_PASSWORD.
+[functions.review-sign-in]
+verify_jwt = false
