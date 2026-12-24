@@ -287,6 +287,18 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"reports": {
+                  Row: {
+                    "created_at": string,"details": string | null,"group_id": string,"handled_at": string | null,"id": string,"reason": Database["public"]['Enums']["report_reason"],"reporter_id": string | null,"target_id": string,"target_kind": Database["public"]['Enums']["report_target"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"details"?: string | null,"group_id": string,"handled_at"?: string | null,"id"?: string,"reason": Database["public"]['Enums']["report_reason"],"reporter_id"?: string | null,"target_id": string,"target_kind": Database["public"]['Enums']["report_target"]
+                  }
+                  Update: {
+                    "created_at"?: string,"details"?: string | null,"group_id"?: string,"handled_at"?: string | null,"id"?: string,"reason"?: Database["public"]['Enums']["report_reason"],"reporter_id"?: string | null,"target_id"?: string,"target_kind"?: Database["public"]['Enums']["report_target"]
+                  }
+                  Relationships: []
                 },"shopping_aisle_choices": {
                   Row: {
                     "aisle": Database["public"]['Enums']["shopping_aisle"],"group_id": string,"label_key": string,"updated_at": string
@@ -709,6 +721,12 @@ isOneToOne: false
 "recipe_steps_are_valid":
 { Args: { "steps": (string)[] }; Returns: boolean
                            },
+"remove_member":
+{ Args: { "member_id": string,"target_group_id": string }; Returns: string
+                           },
+"report_content":
+{ Args: { "kind": Database["public"]['Enums']["report_target"],"report_details"?: string,"report_reason": Database["public"]['Enums']["report_reason"],"target": string,"target_group_id": string }; Returns: undefined
+                           },
 "regenerate_invite_code":
 { Args: { "target_group_id": string }; Returns: string
                            },
@@ -780,7 +798,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "decision_method": "vote"|"tirage"|"organisateur","group_kind": "foyer"|"soiree","ingredient_unit": "g"|"kg"|"ml"|"cl"|"l"|"cuillere_cafe"|"cuillere_soupe"|"pincee","meal_moment": "midi"|"soir","recipe_category": "viande"|"poisson"|"vege"|"dessert","recipe_diet": "vegetarien"|"vegan"|"sans_porc"|"sans_gluten"|"sans_lactose","session_status": "open"|"closed","shopping_aisle": "fruits_legumes"|"boucherie_poisson"|"charcuterie_traiteur"|"cremerie"|"boulangerie"|"epicerie_salee"|"epicerie_sucree"|"surgeles"|"boissons"|"bebe"|"animaux"|"maison_hygiene"|"autres","soiree_mode": "commande"|"resto"|"maison","soiree_step": "choix"|"commande"|"passee"|"decide","vote_topic": "plat"|"resto"|"apero"|"entree"|"dessert"
+            "decision_method": "vote"|"tirage"|"organisateur","group_kind": "foyer"|"soiree","ingredient_unit": "g"|"kg"|"ml"|"cl"|"l"|"cuillere_cafe"|"cuillere_soupe"|"pincee","meal_moment": "midi"|"soir","recipe_category": "viande"|"poisson"|"vege"|"dessert","recipe_diet": "vegetarien"|"vegan"|"sans_porc"|"sans_gluten"|"sans_lactose","report_reason": "inapproprie"|"harcelement"|"spam"|"autre","report_target": "member"|"recipe","session_status": "open"|"closed","shopping_aisle": "fruits_legumes"|"boucherie_poisson"|"charcuterie_traiteur"|"cremerie"|"boulangerie"|"epicerie_salee"|"epicerie_sucree"|"surgeles"|"boissons"|"bebe"|"animaux"|"maison_hygiene"|"autres","soiree_mode": "commande"|"resto"|"maison","soiree_step": "choix"|"commande"|"passee"|"decide","vote_topic": "plat"|"resto"|"apero"|"entree"|"dessert"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -900,7 +918,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "decision_method": ["vote", "tirage", "organisateur"],"group_kind": ["foyer", "soiree"],"ingredient_unit": ["g", "kg", "ml", "cl", "l", "cuillere_cafe", "cuillere_soupe", "pincee"],"meal_moment": ["midi", "soir"],"recipe_category": ["viande", "poisson", "vege", "dessert"],"recipe_diet": ["vegetarien", "vegan", "sans_porc", "sans_gluten", "sans_lactose"],"session_status": ["open", "closed"],"shopping_aisle": ["fruits_legumes", "boucherie_poisson", "charcuterie_traiteur", "cremerie", "boulangerie", "epicerie_salee", "epicerie_sucree", "surgeles", "boissons", "bebe", "animaux", "maison_hygiene", "autres"],"soiree_mode": ["commande", "resto", "maison"],"soiree_step": ["choix", "commande", "passee", "decide"],"vote_topic": ["plat", "resto", "apero", "entree", "dessert"]
+            "decision_method": ["vote", "tirage", "organisateur"],"group_kind": ["foyer", "soiree"],"ingredient_unit": ["g", "kg", "ml", "cl", "l", "cuillere_cafe", "cuillere_soupe", "pincee"],"meal_moment": ["midi", "soir"],"recipe_category": ["viande", "poisson", "vege", "dessert"],"recipe_diet": ["vegetarien", "vegan", "sans_porc", "sans_gluten", "sans_lactose"],"report_reason": ["inapproprie", "harcelement", "spam", "autre"],"report_target": ["member", "recipe"],"session_status": ["open", "closed"],"shopping_aisle": ["fruits_legumes", "boucherie_poisson", "charcuterie_traiteur", "cremerie", "boulangerie", "epicerie_salee", "epicerie_sucree", "surgeles", "boissons", "bebe", "animaux", "maison_hygiene", "autres"],"soiree_mode": ["commande", "resto", "maison"],"soiree_step": ["choix", "commande", "passee", "decide"],"vote_topic": ["plat", "resto", "apero", "entree", "dessert"]
           }
         }
 } as const
