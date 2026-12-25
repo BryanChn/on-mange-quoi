@@ -9,4 +9,5 @@ cd "$(dirname "$0")/.."
 
 rm -rf dist
 npx expo export -p web
+node --env-file=.env scripts/add-csp.mjs dist
 npx --yes eas-cli deploy --non-interactive "$@"

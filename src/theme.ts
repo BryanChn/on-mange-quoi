@@ -24,12 +24,14 @@ const lightColors = {
   text: brand.espresso,
   textMuted: "#6B5244",
   // Plus pâle que textMuted : un exemple dans un champ ne doit pas passer pour une saisie.
-  placeholder: "#A8907F",
+  // Mais lisible (WCAG AA) : 5,4:1 sur blanc, 4,9:1 sur crème.
+  placeholder: "#7E6554",
   // Séparateurs décoratifs uniquement : trop pâle pour délimiter un champ.
   border: "#EBD5BF",
   inputBorder: "#9C836F",
-  // Fond des boutons : la tomate vive ne laisse que 3,98:1 au texte blanc, la foncée 5,25:1.
-  primary: brand.tomateFonce,
+  // Fond des boutons et texte des liens. Un rien plus sombre que la tomate foncée, qui ne
+  // laissait que 4,34:1 à un lien posé sur surface2 : ici 4,6:1, et 5,6:1 au texte blanc.
+  primary: "#C2311F",
   primaryStrong: "#A82A1B",
   onPrimary: "#FFFFFF",
   // Tomate vive, sans texte dessus : contour d'un plat coché, point d'une étiquette (3:1).
@@ -76,7 +78,8 @@ const darkColors: typeof lightColors = {
   surface2: "#2B2928",
   text: "#F5EDE6",
   textMuted: "#ADA39C",
-  placeholder: "#77706A",
+  // 5,1:1 sur surface (WCAG AA) ; textMuted reste nettement plus clair (6,6:1).
+  placeholder: "#968E88",
   border: "#2E2B29",
   inputBorder: "#736A64",
   // Corail désaturé : la tomate pure éblouit sur fond sombre.

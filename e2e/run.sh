@@ -24,6 +24,8 @@ esac
 rm -rf e2e/dist-web
 EXPO_PUBLIC_SUPABASE_URL="$url" EXPO_PUBLIC_SUPABASE_ANON_KEY="$anon_key" \
   npx expo export -p web --output-dir e2e/dist-web
+# Même politique de sécurité qu'en ligne : un blocage par la CSP fait échouer les tests ici.
+EXPO_PUBLIC_SUPABASE_URL="$url" node scripts/add-csp.mjs e2e/dist-web
 
 if ! grep -rqF "$url" e2e/dist-web; then
   echo "L'export ne vise pas $url : arrêt avant de toucher une autre base." >&2

@@ -9,6 +9,7 @@
     "userInterfaceStyle": "automatic",
     "android": {
       "package": "com.bryanchn.onmangequoi",
+      "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#FFF1E2",
         "foregroundImage": "./assets/images/omq-android-foreground.png",
