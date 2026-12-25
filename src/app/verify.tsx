@@ -3,6 +3,7 @@ import { useHeaderHeight } from "expo-router/react-navigation";
 import { useEffect, useMemo, useState } from "react";
 import { KeyboardAvoidingView, StyleSheet, Text, View } from "react-native";
 
+import { CodeField } from "@/components/code-field";
 import { PrimaryButton } from "@/components/primary-button";
 import { TextButton } from "@/components/text-button";
 import { TextField } from "@/components/text-field";
@@ -168,18 +169,13 @@ export default function Verify() {
           onSubmitEditing={handleVerify}
         />
       ) : (
-        <TextField
+        <CodeField
           label="Code à 6 chiffres"
           value={code}
-          onChangeText={(text) => setCode(text.replace(/\D/g, "").slice(0, 6))}
+          onChangeCode={setCode}
           error={error}
-          placeholder="123456"
-          keyboardType="number-pad"
-          autoComplete="one-time-code"
-          textContentType="oneTimeCode"
           editable={!isVerifying}
           onSubmitEditing={handleVerify}
-          style={styles.codeInput}
         />
       )}
       <PrimaryButton label="Valider" onPress={handleVerify} isLoading={isVerifying} />
@@ -206,7 +202,6 @@ function createStyles({ colors, spacing, fonts, fontSize }: Theme) {
     title: { fontFamily: fonts.display, fontSize: fontSize.screenTitle, color: colors.text },
     subtitle: { fontSize: fontSize.body, color: colors.textMuted },
     email: { color: colors.text, fontWeight: "600" },
-    codeInput: { fontSize: 26, letterSpacing: 8, textAlign: "center" },
     actions: { gap: spacing.xs },
   });
 }

@@ -59,6 +59,13 @@ function createStyles({ colors, spacing, radius, fontSize, control }: Theme) {
       borderRadius: radius.md,
       backgroundColor: colors.surface2,
     },
-    input: { flex: 1, height: "100%", color: colors.text, fontSize: fontSize.body },
+    // Sans la marge verticale d'Android, qui coupait le texte agrandi (voir TextField).
+    input: {
+      flex: 1,
+      height: "100%",
+      paddingVertical: 0,
+      color: colors.text,
+      fontSize: fontSize.body,
+    },
   });
 }

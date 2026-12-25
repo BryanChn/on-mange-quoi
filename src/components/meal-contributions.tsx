@@ -182,7 +182,7 @@ function createStyles({ colors, spacing, radius, control, fontSize, cardShadow }
       backgroundColor: colors.surface,
     },
     fieldError: { borderColor: colors.danger },
-    input: { color: colors.text, fontSize: fontSize.body },
+    input: { paddingVertical: 0, color: colors.text, fontSize: fontSize.body },
     addButton: {
       width: control.lg,
       height: control.lg,
