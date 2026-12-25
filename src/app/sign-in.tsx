@@ -3,6 +3,7 @@ import { PrimaryButton } from "@/components/primary-button";
 import { TextButton } from "@/components/text-button";
 import { TextField } from "@/components/text-field";
 import { openPrivacyPolicy } from "@/lib/privacy";
+import { isReviewEmail } from "@/lib/review-account";
 import { supabase } from "@/lib/supabase";
 import { useTheme, type Theme } from "@/theme";
 import type { AuthError } from "@supabase/supabase-js";
@@ -39,6 +40,12 @@ export default function SignIn() {
       return;
     }
     setError(null);
+    // Compte de démonstration (vérificateurs de Google Play) : pas d'email, un mot de passe
+    // sur l'écran suivant.
+    if (isReviewEmail(cleanEmail)) {
+      router.push({ pathname: "/verify", params: { email: cleanEmail } });
+      return;
+    }
     setIsSending(true);
 
     try {
