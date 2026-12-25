@@ -316,6 +316,7 @@ Une soirée est un groupe `kind = 'soiree'` : les invités en deviennent membres
 | trigger `vote_sessions_open_soiree_ordering` | clôture d'un vote | à l'étape `choix`, le plat gagnant devient le resto et la commande s'ouvre (`close_session` inchangée) |
 | `mark_ordered(soirée)` | responsable | `commande` → `passee`, `ordered_at = now()` : lignes et lien figés |
 | `purge_soirees(reference_time)` | `pg_cron` (tâche `purge-soirees`, toutes les heures), `service_role` | efface les soirées passées depuis 24 h ou créées depuis 7 jours, puis les comptes anonymes sans groupe (créés depuis plus d'1 h) |
+| `purge_technical_history(reference_time)` | `pg_cron` (tâche `purge-technical-history`, chaque nuit à 3 h 45 UTC), `service_role` | efface l'historique des tâches planifiées de plus de 7 jours et les essais de code de plus d'1 jour |
 
 - **Comptes anonymes** (invités) : ils ont le rôle `authenticated`, comme un vrai compte. `is_anonymous_user()` (claim `is_anonymous` du JWT) les refuse dans `create_group`, `join_group`, `create_soiree` et au lancement d'un vote. Ils proposent, votent et commandent dans leur soirée.
 - Un vote ne se lance dans une soirée qu'à l'étape `choix` (politique d'insert de `vote_sessions`).
