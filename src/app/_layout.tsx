@@ -10,6 +10,7 @@ import { errorMessage } from "@/lib/network-errors";
 import { useNotificationRedirect, usePushRegistration } from "@/lib/notifications";
 import { ProfileProvider, useProfile } from "@/lib/profile";
 import { SessionProvider, useSession } from "@/lib/session";
+import { initSentry, wrapErrorBoundary, wrapRootLayout } from "@/lib/sentry";
 import { useAutomaticUpdates } from "@/lib/updates";
 import { useTheme } from "@/theme";
 
@@ -19,9 +20,15 @@ export const unstable_settings = {
   initialRouteName: "index",
 };
 
+// Avant tout affichage : une erreur au démarrage doit déjà remonter à Sentry.
+initSentry();
+
 // Filet anti-crash : une erreur pendant l'affichage d'un écran (donnée inattendue, bug) montre
 // ce message au lieu d'un écran blanc. Expo Router l'utilise pour tous les écrans sans le leur.
-export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+// Sentry reçoit l'erreur avec le nom de l'écran (/group/[id], sans l'identifiant).
+export const ErrorBoundary = wrapErrorBoundary(CrashBoundary);
+
+function CrashBoundary({ error, retry }: ErrorBoundaryProps) {
   console.error("Écran en erreur", error);
   return (
     <CrashScreen
@@ -34,7 +41,9 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   );
 }
 
-export default function RootLayout() {
+export default wrapRootLayout(RootLayout);
+
+function RootLayout() {
   return (
     <SessionProvider>
       <ProfileProvider>

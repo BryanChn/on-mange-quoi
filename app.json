@@ -56,6 +56,14 @@
         }
       ],
       [
+        "@sentry/react-native/expo",
+        {
+          "url": "https://sentry.io/",
+          "organization": "on-mange-quoi-mg",
+          "project": "on-mange-quoi-app"
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "photosPermission": "On mange quoi ? accède à tes photos pour ta photo de profil et celles de tes recettes.",
