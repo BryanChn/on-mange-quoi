@@ -85,7 +85,7 @@ export default function Members() {
       hapticReject();
       setError(
         moderationErrorMessage(errorHint(cause)) ??
-          failureMessage(`${name} n’a pas été retiré`, cause),
+          failureMessage(`Le retrait de ${name} n’a pas marché`, cause),
       );
     } finally {
       setIsRemoving(false);

@@ -85,8 +85,8 @@ export default function Report() {
           Signaler {subject}
         </Text>
         <Text style={styles.subtitle}>
-          Ton signalement va au développeur de l’app, qui le regarde sous 48 h.{" "}
-          {target === "recipe" ? "Personne" : name} n’est pas prévenu.
+          Ton signalement va au développeur de l’app, qui le regarde sous 48 h. Personne dans le
+          foyer n’est prévenu.
         </Text>
       </View>
 
