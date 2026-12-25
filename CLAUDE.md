@@ -20,7 +20,7 @@ Cahier des charges complet : page Notion « On mange quoi ? — Cahier des charg
 | Sécurité | Row Level Security sur **toutes** les tables : un membre ne voit que ses groupes |
 
 - Code applicatif dans `src/`, seuls les écrans et layouts dans `src/app/`.
-- Variables d'environnement : `.env` (ignoré par Git), modèle dans `.env.example`. Seules l'URL et la clé publique Supabase côté app ; jamais la clé `service_role`.
+- Variables d'environnement : `.env` (ignoré par Git), modèle dans `.env.example`. Seules l'URL et la clé publique Supabase, et le DSN Sentry, côté app ; jamais la clé `service_role` ni le jeton `SENTRY_AUTH_TOKEN`.
 - `example/` contient le code de démo Expo : référence locale, ignorée par Git, à ne pas importer.
 
 ## Ambition et contraintes à anticiper

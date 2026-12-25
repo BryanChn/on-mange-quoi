@@ -7,7 +7,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     ...config.android,
     // Chemin du google-services.json écrit par EAS au build (variable de type File,
-    // environnement preview). Absent en local : Expo Go ne reçoit pas de push Android.
+    // environnements preview et production). Absent en local : Expo Go ne reçoit pas de push Android.
     googleServicesFile: process.env.GOOGLE_SERVICES_JSON,
   },
 });

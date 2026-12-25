@@ -1,6 +1,6 @@
 # Politique de confidentialité — On mange quoi ?
 
-Dernière mise à jour : 22 décembre 2026 (repas à plusieurs, liste de courses, recettes).
+Dernière mise à jour : 25 décembre 2026 (rapports de plantage).
 
 On mange quoi ? aide un groupe (un foyer, des amis) à décider ensemble de ce qu'il mange, à organiser un repas à plusieurs, à tenir sa liste de courses et son carnet de recettes. Cette page explique, simplement, quelles données l'app utilise, pourquoi, avec qui elles sont partagées et comment les effacer.
 
@@ -37,6 +37,7 @@ Contact pour toute question sur tes données : **omq.app@gmail.com**.
 | Signalements : la personne ou la recette signalée, la raison, quelques mots facultatifs, qui signale | Permettre au développeur d'agir contre un contenu ou un comportement inacceptable | Le développeur seulement ; la personne signalée n'est pas prévenue |
 | Tentatives de code de repas (date seulement) | Bloquer les essais en rafale de codes d'invitation | Personne (utilisé uniquement par le serveur) |
 | Journaux techniques (adresse IP, date des requêtes) | Sécurité et résolution de pannes | Notre hébergeur, conservés quelques jours au plus |
+| Rapports de plantage : l'erreur, l'écran concerné (sans identifiant), les étapes qui l'ont précédée, le modèle et la version du téléphone et de l'app, le pays de connexion | Trouver et corriger les bugs. Aucun nom, email, adresse IP, ville ni contenu (plats, recettes, articles) n'y est joint | Le développeur seulement |
 
 Sur ton téléphone (ou dans ton navigateur, pour un invité), l'app garde seulement ta session de connexion (pour ne pas te redemander un code à chaque ouverture), les aides que tu as déjà vues et le numéro de la dernière mise à jour qu'elle t'a annoncée.
 
@@ -45,7 +46,7 @@ L'app ne demande **ni ta position, ni tes contacts**. Elle n'accède à l'appare
 ## Sur quelle base légale
 
 - **Le fonctionnement du service** (exécution du contrat, art. 6.1.b du RGPD) : compte, groupes, votes, repas, liste de courses, recettes et notifications liées.
-- **Notre intérêt légitime** (art. 6.1.f) : journaux techniques et blocage des essais en rafale, pour sécuriser le service.
+- **Notre intérêt légitime** (art. 6.1.f) : journaux techniques et blocage des essais en rafale, pour sécuriser le service ; rapports de plantage, pour corriger les bugs.
 - **Les notifications** demandent en plus ta permission sur le téléphone : tu peux la retirer à tout moment dans les réglages du téléphone, ou couper chaque type de notification dans Mon compte, sans perdre ton compte.
 
 ## Avec qui elles sont partagées
@@ -58,6 +59,7 @@ Tes données ne sont **jamais vendues**. Elles passent seulement par les prestat
 | Google (Gmail) | Envoi de l'email contenant ton code de connexion | Peut être hors de l'UE |
 | Expo (650 Industries) | Acheminement des notifications et des mises à jour de l'app, hébergement de la page web des repas (sur Cloudflare) | États-Unis |
 | Google (Firebase Cloud Messaging) | Livraison des notifications sur les téléphones Android | Peut être hors de l'UE |
+| Sentry (Functional Software) | Réception des rapports de plantage | Union européenne (Allemagne) |
 
 Quand un prestataire traite des données hors de l'Union européenne, ce transfert est encadré par les garanties prévues par le RGPD (clauses contractuelles types de la Commission européenne ou Data Privacy Framework, selon le prestataire). Le contenu d'une notification se limite à ce qui sert à agir : le nom du groupe ou du repas, le nom affiché des personnes concernées, et les plats ou articles en question (par exemple « Léa apporte : le pain » ou « À prendre aussi : lait, œufs »).
 
@@ -78,6 +80,7 @@ Quand un prestataire traite des données hors de l'Union européenne, ce transfe
 | Tentatives de code de repas | Effacées avec ton compte |
 | Signalements | Supprimés avec le foyer concerné ; ton nom en est retiré si tu supprimes ton compte |
 | Journaux techniques | Quelques jours au plus |
+| Rapports de plantage | 90 jours au plus |
 
 ## Supprimer ton compte
 
