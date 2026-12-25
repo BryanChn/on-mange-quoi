@@ -9,9 +9,15 @@
 
 #### ⏭️ Prochaine session : ce qui reste à faire
 
-Tout est mergé et en ligne jusqu'à #186 (migrations jusqu'à `vote_new_dishes`, le 22/12). **#187 (idée de vote) à mettre en ligne après son merge, dans cet ordre** : migration (`db:push`), fonction `notify-vote-idea`, puis `npm run update` (l'app lit la colonne `vote_ideas` : jamais l'app avant la base). Ce soir : vérifier que le rappel de 18 h et les nouveaux plats arrivent. Mise à jour EAS du 30/11 (commit `4b1a71e`, runtime `bebbdad…`, l'APK `63ec05ef` la reçoit, aucun nouvel APK nécessaire). Claude écrit tout, je relis les PR ; il lance `db:push` et `npm run update` quand je le lui demande (migration d'abord, JavaScript ensuite). Au travail : 5G (le Wi-Fi bloque le serveur).
+Tout est mergé et en ligne (#122 à #187) : migrations jusqu'à `vote_ideas`, fonctions `notify-vote`, `notify-vote-idea` et `purge-photos` déployées, mise à jour EAS du 22/12 (groupe `5137cdca…`, runtime `bebbdad…`, l'APK `63ec05ef` la reçoit, aucun nouvel APK nécessaire). Mise en ligne quand une migration et l'app changent ensemble : la fonction appelée par un nouveau cron d'abord, puis la base, puis `npm run update` (jamais l'app avant la base). Claude écrit tout, je relis les PR ; il lance `db:push` et `npm run update` quand je le lui demande (migration d'abord, JavaScript ensuite). Au travail : 5G (le Wi-Fi bloque le serveur).
 
-**0. Liste de courses validée par l'usage** (#178 à #181) : on s'en sert tous les jours depuis le 30/11 (indispensables, feuille « Ajouter », nom barré, récap). Les recettes servent peu pour l'instant : leurs tests du 27 et du 28/11 (ci-dessous) restent à faire.
+**0. À vérifier : les notifications de vote du 22/12** (#186, #187), après redémarrage de l'app (« Idée de vote » doit apparaître dans Mon compte → Me prévenir).
+- **Idée de vote** : sans vote lancé, une notification vers 11 h et 18 h ; le toucher ouvre le foyer avec la bonne pastille.
+- **Rappel** à 11 h / 18 h pour qui n'a pas voté (proposer ne suffit pas).
+- **Nouveaux plats** : voter, puis un plat proposé depuis un autre téléphone → une notification environ 10 min après, une seule même si d'autres plats suivent.
+- À juger à l'usage : 18 h assez tôt pour le soir ? l'idée du midi en semaine utile ou du bruit ?
+
+**0 ter. Liste de courses validée par l'usage** (#178 à #181) : on s'en sert tous les jours depuis le 30/11 (indispensables, feuille « Ajouter », nom barré, récap). Les recettes servent peu pour l'instant : leurs tests du 27 et du 28/11 (ci-dessous) restent à faire.
 
 **0 bis. Fait le 28/11 : « Écrire une recette »** (#175, #176), validé sur le téléphone. Il reste à tester : le message d'erreur au-dessus d'« Enregistrer » (nom vidé, enregistrer depuis le bas) et la confirmation du retrait (un seul bouton principal).
 
@@ -73,7 +79,7 @@ Plus tard : filtres par régime et difficulté, peu calorique, protéines (V2) ;
 | #186 | **Nouveaux plats** (une fois par vote et par personne) et **rappel à 11 h / 18 h** pour ceux qui n'ont pas voté |
 | #187 | **Idée de vote** à 11 h et 18 h, interrupteur dans Mon compte |
 
-**Mis en ligne le 22/12** : `notify-vote` et `purge-photos` déployées, migrations jusqu'à `vote_new_dishes`. **Play Console** : compte personnel créé (`omq.app@gmail.com`, nom du développeur : le mien), vérification d'identité en cours, statut non-trader, nom de package à enregistrer : `com.bryanchn.onmangequoi`.
+**Mis en ligne le 22/12** : `notify-vote`, `notify-vote-idea` et `purge-photos` déployées, migrations jusqu'à `vote_ideas`, mise à jour EAS (« Idée de vote » dans Mon compte). **Play Console** : compte personnel créé (`omq.app@gmail.com`, nom du développeur : le mien), vérification d'identité en cours, statut non-trader, nom de package à enregistrer : `com.bryanchn.onmangequoi`.
 
 **Décisions du jour**
 - **Le store pour avoir de vrais retours** : le test fermé (12 testeurs, 14 jours) est ma source de retours ; les recettes servent peu (j'ai déjà les miennes), question à poser aux testeurs.
@@ -85,7 +91,10 @@ Plus tard : filtres par régime et difficulté, peu calorique, protéines (V2) ;
 - **`pg_cron` tourne vraiment sur le Supabase local de la CI** : une donnée antidatée dans le passé peut partir en plein test. Dater dans le futur (2030) ce que le vrai cron ne doit pas toucher.
 - **`startSession` sans moment** : la base déduit midi ou soir de l'heure réelle, donc un test qui en dépend doit donner le moment.
 - **`gh pr update-branch`** peut échouer en silence : vérifier que la branche contient `main` (`git merge-base --is-ancestor`) avant d'attendre la CI.
-- **Mettre en ligne les fonctions avant la base** quand une migration envoie un nouvel événement : l'ancienne fonction le refuserait.
+- **Mettre en ligne les fonctions avant la base** quand une migration envoie un nouvel événement ou programme un cron qui appelle une nouvelle fonction : sinon l'ancienne fonction refuse l'événement, ou l'appel se perd alors que la base le croit fait.
+- **CI en échec au démarrage de Supabase** (« Rate exceeded » du registre Docker, port déjà pris) : rien n'a été testé, relancer le job (`gh run rerun --failed`).
+- **`close_session` refuse un vote sans plat** : une aide de test qui clôture doit d'abord proposer un plat.
+- **Merge** : un « go » donné avant qu'une PR existe ne la valide pas ; attendre la validation de cette PR-là.
 
 #### 🗓️ Session du 2026-11-30 : liste de courses refaite après mes tests
 
