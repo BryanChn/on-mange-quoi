@@ -152,10 +152,10 @@ Retour d'usage : savoir qui rejoint et qui apporte quoi, sans être noyé de not
 ## Commandes
 
 ```bash
-npm run dev          # Expo avec tunnel (WSL), l'app vise le projet Supabase de dev en ligne
-npm run db:start     # Supabase local (Docker), pour écrire et tester les migrations
+npm run dev          # Expo avec tunnel (WSL) ; .env vise le projet Supabase en ligne, qui est la PROD
+npm run db:start     # Supabase local (Docker) : le seul endroit pour écrire et essayer les migrations
 npm run db:test      # scénarios SQL de supabase/scripts/
-npm run db:push      # pousser les migrations en ligne (dry-run avant)
+npm run db:push      # pousser les migrations en PROD (dry-run avant, après la CI verte)
 npx tsc --noEmit     # vérification des types
 npm run lint         # ESLint
 npm test             # tests des fonctions pures (node --test)
