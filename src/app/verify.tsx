@@ -200,7 +200,8 @@ export default function Verify() {
 
 function createStyles({ colors, spacing, fonts, fontSize }: Theme) {
   return StyleSheet.create({
-    container: { flex: 1, padding: spacing.xl, gap: spacing.xl, justifyContent: "center" },
+    // En haut, sous la flèche retour : centré, le bloc laissait un grand vide clavier fermé.
+    container: { flex: 1, padding: spacing.xl, gap: spacing.xl },
     intro: { gap: spacing.sm },
     title: { fontFamily: fonts.display, fontSize: fontSize.screenTitle, color: colors.text },
     subtitle: { fontSize: fontSize.body, color: colors.textMuted },

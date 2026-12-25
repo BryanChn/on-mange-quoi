@@ -203,7 +203,8 @@ function RootNavigator() {
 
       <Stack.Protected guard={!isSignedIn} redirectTo={homeRoute}>
         <Stack.Screen name="sign-in" options={{ headerShown: false }} />
-        <Stack.Screen name="verify" options={{ title: "Ton code" }} />
+        {/* Pas de titre dans la barre : le grand titre de l’écran suffit (pas de doublon). */}
+        <Stack.Screen name="verify" options={{ title: "" }} />
       </Stack.Protected>
 
       {/* Lien d'une soirée : sans garde, avec ou sans compte. */}
