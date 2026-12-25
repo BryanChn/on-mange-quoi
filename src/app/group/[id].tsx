@@ -28,7 +28,13 @@ import {
   type GroupDetail,
   type LeaveImpact,
 } from "@/lib/groups";
-import { defaultMoment, momentLabel, type MealMoment } from "@/lib/tonight";
+import {
+  defaultMoment,
+  isOpenVotePast,
+  momentLabel,
+  pastVoteTitle,
+  type MealMoment,
+} from "@/lib/tonight";
 import { useSession } from "@/lib/session";
 import { failureMessage, loadErrorMessage } from "@/lib/network-errors";
 import {
@@ -59,6 +65,14 @@ function leaveMessage(impact: LeaveImpact): string {
 // Au-delà, les avatars pousseraient les prénoms hors de l'écran.
 const MAX_AVATARS = 5;
 
+function pastVoteTitleOf(session: LatestSession | null, now: Date): string | null {
+  if (!session?.isOpen) return null;
+  const createdAt = new Date(session.createdAt);
+  return isOpenVotePast(createdAt, session.moment, now)
+    ? pastVoteTitle(createdAt, session.moment, now)
+    : null;
+}
+
 export default function GroupScreen() {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
@@ -67,6 +81,9 @@ export default function GroupScreen() {
   const insets = useSafeAreaInsets();
   const [group, setGroup] = useState<GroupDetail | null>(null);
   const [latestSession, setLatestSession] = useState<LatestSession | null>(null);
+  // Titre du vote ouvert dont le repas est passé (« Le vote de mardi midi »), null sinon.
+  // Calculé au chargement : le rendu ne lit pas l'heure.
+  const [pastVote, setPastVote] = useState<string | null>(null);
   const [hasFailed, setHasFailed] = useState(false);
   // Pourquoi le chargement a échoué : le message dit la vraie cause.
   const [loadError, setLoadError] = useState<unknown>(null);
@@ -94,6 +111,7 @@ export default function GroupScreen() {
         if (latestRequestRef.current !== requestId) return;
         setGroup(loadedGroup);
         setLatestSession(loadedSession);
+        setPastVote(pastVoteTitleOf(loadedSession, new Date()));
         setHasFailed(false);
       },
       (error: unknown) => {
@@ -257,7 +275,24 @@ export default function GroupScreen() {
       </View>
 
       {/* Toujours la carte de couleur, comme sur l'accueil (refonte v4). */}
-      {latestSession?.isOpen ? (
+      {latestSession?.isOpen && pastVote ? (
+        // Le repas est passé : l'idée de vote ne l'attend plus, mais il bloque le suivant (un
+        // seul vote ouvert par foyer). L'organisateur ou le responsable le termine.
+        <SignatureCard>
+          <Text style={styles.signatureKicker}>Resté ouvert</Text>
+          <Text style={styles.signatureTitle}>{pastVote}</Text>
+          <Text style={styles.signatureMuted}>
+            Termine-le pour lancer le suivant : l’organisateur ou le responsable du foyer peut le
+            faire.
+          </Text>
+          <PrimaryButton
+            label="Voir le vote"
+            variant="signature"
+            size="md"
+            onPress={() => openSession(latestSession.id)}
+          />
+        </SignatureCard>
+      ) : latestSession?.isOpen ? (
         <SignatureCard>
           <Text style={styles.signatureKicker}>Vote en cours</Text>
           <Text style={styles.signatureTitle}>
