@@ -54,7 +54,7 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "test": "tsc -p tsconfig.test.json && node --test \"src/**/*.test.ts\" \"supabase/functions/**/*.test.ts\"",
-    "update": "npx --yes eas-cli@latest update --channel preview --environment preview --platform android",
+    "update": "bash scripts/publish-update.sh",
     "db:types": "supabase gen types typescript --local > src/lib/database.types.ts",
     "dev": "expo start --tunnel",
     "db:start": "supabase start",
