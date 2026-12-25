@@ -1,0 +1,92 @@
+<!doctype html>
+<!-- Captures d'écran du store (1080 × 1920, rapport 9:16 exigé par Google Play), photographiées
+     par Chromium headless : cadre.html#vote, cadre.html#courses (voir store/fiche-google-play.md).
+     Les sources sont déjà floutées (noms, photos de profil) et sans barres du système. -->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      @font-face {
+        font-family: "Bricolage";
+        font-weight: 800;
+        src: url("../../node_modules/@expo-google-fonts/bricolage-grotesque/800ExtraBold/BricolageGrotesque_800ExtraBold.ttf");
+      }
+      @font-face {
+        font-family: "Bricolage";
+        font-weight: 500;
+        src: url("../../node_modules/@expo-google-fonts/bricolage-grotesque/500Medium/BricolageGrotesque_500Medium.ttf");
+      }
+      html,
+      body {
+        margin: 0;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+      }
+      body {
+        background: #fff1e2;
+        font-family: "Bricolage", sans-serif;
+        color: #2a1712;
+        text-align: center;
+      }
+      header {
+        padding: 120px 90px 0;
+        height: 300px;
+      }
+      h1 {
+        font-weight: 800;
+        font-size: 68px;
+        line-height: 1.08;
+        margin: 0 0 24px;
+        letter-spacing: -0.5px;
+      }
+      h1 span {
+        color: #e8432f;
+      }
+      p {
+        font-weight: 500;
+        font-size: 36px;
+        line-height: 1.3;
+        margin: 0;
+        color: #6b5244;
+      }
+      .telephone {
+        width: 720px;
+        margin: 40px auto 0;
+        border: 14px solid #2a1712;
+        border-radius: 64px;
+        overflow: hidden;
+        box-shadow: 0 40px 80px rgba(42, 23, 18, 0.28);
+        background: #161514;
+      }
+      .telephone img {
+        display: block;
+        width: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1 id="titre"></h1>
+      <p id="sous-titre"></p>
+    </header>
+    <div class="telephone"><img id="capture" alt="" /></div>
+    <script>
+      const captures = {
+        vote: {
+          titre: "Chacun coche ce qui lui <span>fait envie</span>.",
+          sousTitre: "En direct, et tirage au sort en cas d’égalité.",
+        },
+        courses: {
+          titre: "Ta liste de courses, <span>par&nbsp;rayon</span>.",
+          sousTitre: "Une liste partagée par tout le foyer, en direct.",
+        },
+      };
+      const nom = location.hash.slice(1);
+      const capture = captures[nom];
+      document.getElementById("titre").innerHTML = capture.titre;
+      document.getElementById("sous-titre").textContent = capture.sousTitre;
+      document.getElementById("capture").src = `sources/${nom}.png`;
+    </script>
+  </body>
+</html>
