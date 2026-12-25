@@ -19,7 +19,12 @@ export function TextField({ label, error, style, ...inputProps }: TextFieldProps
       <TextInput
         accessibilityLabel={label}
         placeholderTextColor={theme.colors.placeholder}
-        style={[styles.input, error ? styles.inputError : null, style]}
+        style={[
+          styles.input,
+          inputProps.multiline ? styles.inputMultiline : null,
+          error ? styles.inputError : null,
+          style,
+        ]}
         {...inputProps}
       />
       {error ? (
@@ -42,8 +47,18 @@ function createStyles({ colors, spacing, radius, control, fontSize }: Theme) {
       borderRadius: radius.md,
       backgroundColor: colors.surface,
       paddingHorizontal: spacing.lg,
+      // Android ajoute sa propre marge verticale : dans une hauteur fixe, elle coupait les
+      // grands caractères (grand texte du téléphone compris).
+      paddingVertical: 0,
       fontSize: fontSize.body,
       color: colors.text,
+    },
+    // Plusieurs lignes : le champ grandit avec le texte, qui commence en haut.
+    inputMultiline: {
+      height: undefined,
+      minHeight: control.lg * 2,
+      paddingVertical: spacing.md,
+      textAlignVertical: "top",
     },
     inputError: { borderColor: colors.danger },
     error: { color: colors.danger, fontSize: fontSize.small },
