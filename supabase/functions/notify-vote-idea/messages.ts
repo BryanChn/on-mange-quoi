@@ -18,8 +18,41 @@ export function parseVoteIdeaRequest(body: unknown): VoteIdeaRequest | null {
   return { groupId, moment };
 }
 
-export function voteIdeaBody(moment: MealMoment): string {
-  return `On mange quoi ${moment === "midi" ? "ce midi" : "ce soir"} ? Personne n'a encore lancé le vote.`;
+// Jour (« 2026-12-24 ») et heure à Paris : le serveur tourne en UTC, les repas en heure de Paris.
+function parisDayAndHour(date: Date): { day: string; hour: number } {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Europe/Paris",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      hourCycle: "h23",
+    })
+      .formatToParts(date)
+      .map((part) => [part.type, part.value]),
+  );
+  return { day: `${parts.year}-${parts.month}-${parts.day}`, hour: Number(parts.hour) };
+}
+
+// Un vote ouvert dont le repas est passé : lancé un autre jour (Paris), ou pour midi après
+// 15 h. Il ne retient plus l'idée de vote (même règle que send_vote_ideas et que l'app,
+// isOpenVotePast).
+export function isOpenVotePast(createdAt: Date, moment: MealMoment | null, now: Date): boolean {
+  const launched = parisDayAndHour(createdAt);
+  const current = parisDayAndHour(now);
+  if (launched.day !== current.day) return true;
+  return moment === "midi" && current.hour >= 15;
+}
+
+// hasPastVote : un vote passé est resté ouvert. Le toucher ouvre le foyer, qui le montre :
+// on ne dit pas « personne n'a lancé le vote », on dit quoi faire.
+export function voteIdeaBody(moment: MealMoment, hasPastVote = false): string {
+  const question = `On mange quoi ${moment === "midi" ? "ce midi" : "ce soir"} ?`;
+  if (hasPastVote) {
+    return `${question} Un ancien vote est resté ouvert : termine-le pour lancer celui ${moment === "midi" ? "de midi" : "du soir"}.`;
+  }
+  return `${question} Personne n'a encore lancé le vote.`;
 }
 
 // Tous les téléphones du foyer qui gardent « Idée de vote » : personne n'a rien fait, il n'y
@@ -29,11 +62,12 @@ export function buildVoteIdeaMessages(
   groupName: string,
   moment: MealMoment,
   tokens: string[],
+  hasPastVote = false,
 ): ExpoMessage[] {
   return [...new Set(tokens)].map((token) => ({
     to: token,
     title: groupName,
-    body: voteIdeaBody(moment),
+    body: voteIdeaBody(moment, hasPastVote),
     data: { groupId },
     sound: "default",
     channelId: "default",
