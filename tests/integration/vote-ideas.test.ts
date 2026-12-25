@@ -73,10 +73,23 @@ describe("idée de vote", () => {
     assert.equal(await sendVoteIdeas(parisTime(15, 14)), 0);
   });
 
-  test("un vote ouvert dans le foyer : rien", async () => {
+  test("un vote ouvert pour un repas à venir : rien", async () => {
+    // Le vote du soir lancé le matin : à 11 h, quelqu'un s'occupe déjà du repas.
+    const groupId = await foyerWithVote("soir", parisTime(15, 10), false);
+    await sendVoteIdeas(parisTime(15, 11, 5));
+    assert.equal(await voteIdeaSent(groupId, DAY, "midi"), false);
+  });
+
+  test("le vote de midi resté ouvert ne retient plus l'idée du soir", async () => {
     const groupId = await foyerWithVote("midi", parisTime(15, 10), false);
     await sendVoteIdeas(parisTime(15, 18, 5));
-    assert.equal(await voteIdeaSent(groupId, DAY, "soir"), false);
+    assert.equal(await voteIdeaSent(groupId, DAY, "soir"), true);
+  });
+
+  test("un vote de la veille resté ouvert ne retient plus l'idée du midi", async () => {
+    const groupId = await foyerWithVote("soir", parisTime(14, 17), false);
+    await sendVoteIdeas(parisTime(15, 11, 5));
+    assert.equal(await voteIdeaSent(groupId, DAY, "midi"), true);
   });
 
   test("le vote du soir déjà lancé aujourd'hui, même décidé : rien", async () => {
