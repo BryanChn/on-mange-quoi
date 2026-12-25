@@ -58,8 +58,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "On mange quoi ? accède à tes photos pour ta photo de profil.",
-          "cameraPermission": "On mange quoi ? utilise l’appareil photo pour ta photo de profil.",
+          "photosPermission": "On mange quoi ? accède à tes photos pour ta photo de profil et celles de tes recettes.",
+          "cameraPermission": "On mange quoi ? utilise l’appareil photo pour ta photo de profil et pour photographier tes plats.",
           "microphonePermission": false
         }
       ]
