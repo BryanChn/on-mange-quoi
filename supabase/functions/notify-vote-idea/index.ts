@@ -9,7 +9,7 @@ import {
   sendPushMessages,
   serviceClient,
 } from "../_shared/server.ts";
-import { buildVoteIdeaMessages, parseVoteIdeaRequest } from "./messages.ts";
+import { buildVoteIdeaMessages, isOpenVotePast, parseVoteIdeaRequest } from "./messages.ts";
 
 Deno.serve(async (request) => {
   const rejected = rejectUnlessInternal(request);
@@ -23,11 +23,13 @@ Deno.serve(async (request) => {
   // On ne fait confiance qu'à l'identifiant : tout est relu en base.
   const [groupResult, openResult, membersResult] = await Promise.all([
     supabase.from("groups").select("name, kind").eq("id", idea.groupId).maybeSingle(),
+    // Un seul vote ouvert possible par foyer (index unique partiel).
     supabase
       .from("vote_sessions")
-      .select("id", { count: "exact", head: true })
+      .select("created_at, moment")
       .eq("group_id", idea.groupId)
-      .eq("status", "open"),
+      .eq("status", "open")
+      .maybeSingle(),
     supabase.from("group_members").select("profile_id").eq("group_id", idea.groupId),
   ]);
   const readError = [groupResult, openResult, membersResult].find((result) => result.error)?.error;
@@ -35,8 +37,12 @@ Deno.serve(async (request) => {
   if (!groupResult.data || groupResult.data.kind !== "foyer") {
     return json(404, { error: "group_not_found" });
   }
-  // Quelqu'un a lancé le vote entre-temps : l'idée ne sert plus.
-  if ((openResult.count ?? 0) > 0) return json(200, { sent: 0, skipped: "vote_open" });
+  // Quelqu'un a lancé le vote entre-temps : l'idée ne sert plus. Un vote d'un repas passé,
+  // resté ouvert, ne la retient pas : le texte dit de le terminer.
+  const openVote = openResult.data;
+  const hasPastVote =
+    openVote !== null && isOpenVotePast(new Date(openVote.created_at), openVote.moment, new Date());
+  if (openVote && !hasPastVote) return json(200, { sent: 0, skipped: "vote_open" });
 
   let recipients;
   try {
@@ -55,6 +61,7 @@ Deno.serve(async (request) => {
     groupResult.data.name,
     idea.moment,
     recipients.map((recipient) => recipient.token),
+    hasPastVote,
   );
   return json(200, await sendPushMessages(supabase, messages));
 });

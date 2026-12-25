@@ -24,10 +24,12 @@ import { cleanUp, createGroup, createUser, signInAs, type TestUser } from "./fix
 import { supabase } from "./supabase-test-client.ts";
 
 // Le moment (midi ou soir) dépend de l'heure du test : il est vérifié dans vote-moment.test.ts.
-function withoutMoment<T extends { moment?: unknown }>(session: T | null) {
+// Retire ce qui dépend de l'heure du test (midi ou soir, date de lancement), après l'avoir vérifié.
+function withoutClock<T extends { moment?: unknown; createdAt?: unknown }>(session: T | null) {
   if (!session) return session;
-  const { moment, ...rest } = session;
+  const { moment, createdAt, ...rest } = session;
   assert.ok(moment === "midi" || moment === "soir");
+  if (createdAt !== undefined) assert.ok(!Number.isNaN(Date.parse(String(createdAt))));
   return rest;
 }
 
@@ -81,7 +83,7 @@ describe("lancer un vote", () => {
 
     assert.equal(second, first);
     assert.equal(await fetchOpenSessionId(groupId), first);
-    assert.deepEqual(withoutMoment(await fetchLatestSession(groupId)), { id: first, isOpen: true });
+    assert.deepEqual(withoutClock(await fetchLatestSession(groupId)), { id: first, isOpen: true });
   });
 
   test("un non-membre ne voit pas la session et ne peut pas en lancer", async () => {
@@ -261,7 +263,7 @@ describe("clôturer", () => {
     assert.equal(session.winnerProposalId, idOf("Pizza"));
     assert.equal(session.decidedBy, "vote");
     assert.ok(session.closedAt);
-    assert.deepEqual(withoutMoment(await fetchLatestSession(groupId)), {
+    assert.deepEqual(withoutClock(await fetchLatestSession(groupId)), {
       id: sessionId,
       isOpen: false,
       winnerName: "Pizza",

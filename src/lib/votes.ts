@@ -58,8 +58,9 @@ export type VoteSession = {
 // Dernière session du groupe : l'ouverte s'il y en a une (une seule possible, et c'est
 // forcément la plus récente), sinon la dernière clôturée et son gagnant.
 // moment : midi ou soir pour un foyer, null pour un repas à plusieurs.
+// createdAt : pour repérer un vote resté ouvert après son repas (isOpenVotePast).
 export type LatestSession =
-  | { id: string; isOpen: true; moment: MealMoment | null }
+  | { id: string; isOpen: true; moment: MealMoment | null; createdAt: string }
   | { id: string; isOpen: false; winnerName: string; moment: MealMoment | null };
 
 export async function fetchOpenSessionId(groupId: string): Promise<string | null> {
@@ -77,7 +78,7 @@ export async function fetchOpenSessionId(groupId: string): Promise<string | null
 export async function fetchLatestSession(groupId: string): Promise<LatestSession | null> {
   const { data, error } = await supabase
     .from("vote_sessions")
-    .select("id, status, moment, winner:proposals!vote_sessions_winner_fk(name)")
+    .select("id, status, moment, created_at, winner:proposals!vote_sessions_winner_fk(name)")
     .eq("group_id", groupId)
     .order("created_at", { ascending: false })
     .limit(1)
@@ -85,7 +86,9 @@ export async function fetchLatestSession(groupId: string): Promise<LatestSession
 
   if (error) throw error;
   if (!data) return null;
-  if (data.status === "open") return { id: data.id, isOpen: true, moment: data.moment };
+  if (data.status === "open") {
+    return { id: data.id, isOpen: true, moment: data.moment, createdAt: data.created_at };
+  }
   // Une session clôturée a toujours un gagnant (contrainte de vote_sessions).
   return { id: data.id, isOpen: false, winnerName: data.winner?.name ?? "", moment: data.moment };
 }

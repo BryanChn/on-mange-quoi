@@ -104,6 +104,23 @@ export function dayLabel(date: Date, now: Date, moment: MealMoment | null): stri
   return `le ${day}/${month}`;
 }
 
+// Un vote encore ouvert dont le repas est passé : lancé un autre jour, ou pour midi après 15 h.
+// Même règle que send_vote_ideas (l'idée de vote ne l'attend plus). Un repas à plusieurs
+// (moment null) ne compte que par son jour.
+export function isOpenVotePast(createdAt: Date, moment: MealMoment | null, now: Date): boolean {
+  if (!isSameDay(createdAt, now)) return true;
+  return moment !== null && isMomentPast(moment, now);
+}
+
+// « Le vote de ce midi », « Le vote de mardi soir », « Le vote du 24/12 » : titre d'un vote
+// resté ouvert sur l'écran du foyer.
+export function pastVoteTitle(createdAt: Date, moment: MealMoment | null, now: Date): string {
+  const day = dayLabel(createdAt, now, moment);
+  if (day.startsWith("le ")) return `Le vote du ${day.slice(3)}`;
+  if (isSameDay(createdAt, now)) return `Le vote de ${day}`;
+  return `Le vote de ${day}${moment ? ` ${moment}` : ""}`;
+}
+
 // Titre du vote en cours. Même règle que close_session : plusieurs plats au maximum
 // de votes = égalité.
 export function leadingTitle(proposals: ProposalScore[]): string {

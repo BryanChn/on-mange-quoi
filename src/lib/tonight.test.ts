@@ -21,7 +21,9 @@ import {
   toBuyLabel,
   idleLine,
   isMomentPast,
+  isOpenVotePast,
   leadingTitle,
+  pastVoteTitle,
   momentLabel,
   participationLine,
   pickTonight,
@@ -347,4 +349,23 @@ test("isMomentPast : midi passé à 15 h, le soir jamais dans la journée", () =
   assert.equal(isMomentPast("midi", clock(14, 59)), false);
   assert.equal(isMomentPast("midi", clock(15)), true);
   assert.equal(isMomentPast("soir", clock(23, 59)), false);
+});
+
+test("isOpenVotePast : un autre jour, ou midi après 15 h ; le soir du jour reste en cours", () => {
+  const morning = clock(10);
+  assert.equal(isOpenVotePast(morning, "midi", clock(14, 59)), false);
+  assert.equal(isOpenVotePast(morning, "midi", clock(15)), true);
+  assert.equal(isOpenVotePast(morning, "soir", clock(23, 59)), false);
+  assert.equal(isOpenVotePast(new Date(2026, 10, 24, 19), "soir", clock(11)), true);
+  assert.equal(isOpenVotePast(morning, null, clock(23)), false);
+});
+
+test("pastVoteTitle : ce midi, jour et repas, puis la date", () => {
+  assert.equal(pastVoteTitle(clock(10), "midi", clock(18)), "Le vote de ce midi");
+  assert.equal(
+    pastVoteTitle(new Date(2026, 10, 24, 11), "midi", clock(18)),
+    "Le vote de mardi midi",
+  );
+  assert.equal(pastVoteTitle(new Date(2026, 10, 24, 19), null, clock(18)), "Le vote de mardi");
+  assert.equal(pastVoteTitle(new Date(2026, 10, 2, 19), "soir", clock(18)), "Le vote du 02/11");
 });
