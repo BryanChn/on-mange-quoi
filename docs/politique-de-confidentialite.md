@@ -37,7 +37,7 @@ Contact pour toute question sur tes données : **omq.app@gmail.com**.
 | Signalements : la personne ou la recette signalée, la raison, quelques mots facultatifs, qui signale | Permettre au développeur d'agir contre un contenu ou un comportement inacceptable | Le développeur seulement ; la personne signalée n'est pas prévenue |
 | Tentatives de code de repas (date seulement) | Bloquer les essais en rafale de codes d'invitation | Personne (utilisé uniquement par le serveur) |
 | Journaux techniques (adresse IP, date des requêtes) | Sécurité et résolution de pannes | Notre hébergeur, conservés quelques jours au plus |
-| Rapports de plantage : l'erreur, l'écran concerné (sans identifiant), les étapes qui l'ont précédée, le modèle et la version du téléphone et de l'app | Trouver et corriger les bugs. Aucun nom, email, adresse IP ni contenu (plats, recettes, articles) n'y est joint | Le développeur seulement |
+| Rapports de plantage : l'erreur, l'écran concerné (sans identifiant), les étapes qui l'ont précédée, le modèle et la version du téléphone et de l'app, le pays de connexion | Trouver et corriger les bugs. Aucun nom, email, adresse IP, ville ni contenu (plats, recettes, articles) n'y est joint | Le développeur seulement |
 
 Sur ton téléphone (ou dans ton navigateur, pour un invité), l'app garde seulement ta session de connexion (pour ne pas te redemander un code à chaque ouverture), les aides que tu as déjà vues et le numéro de la dernière mise à jour qu'elle t'a annoncée.
 
