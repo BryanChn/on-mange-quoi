@@ -348,6 +348,15 @@ export default function GroupScreen() {
           onPress={() => handleShare(group)}
           accessibilityLabel={`Inviter quelqu’un avec le code ${group.invite_code}`}
         />
+        <ListRow
+          icon="users"
+          label="Membres"
+          subtitle="Signaler quelqu’un, ou le retirer si tu es responsable"
+          hasChevron
+          onPress={() =>
+            router.push({ pathname: "/membres/[groupId]", params: { groupId: group.id } })
+          }
+        />
       </ListCard>
 
       {(leaveStep === "confirm" || leaveStep === "leaving") && leaveImpact ? (

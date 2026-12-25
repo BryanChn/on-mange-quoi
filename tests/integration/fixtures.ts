@@ -539,3 +539,16 @@ export async function voteIdeaSent(
   if (error) throw error;
   return data.length > 0;
 }
+
+// ─── signalements (report_content) ───────────────────────
+// Clé admin : la table est invisible pour l'app.
+export async function reportsAbout(
+  targetId: string,
+): Promise<{ reason: string; details: string | null }[]> {
+  const { data, error } = await admin
+    .from("reports")
+    .select("reason, details")
+    .eq("target_id", targetId);
+  if (error) throw error;
+  return data;
+}
