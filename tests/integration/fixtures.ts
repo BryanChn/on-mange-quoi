@@ -202,6 +202,17 @@ export async function purgeSoirees(referenceTime: Date): Promise<number> {
   return data;
 }
 
+// Purge nocturne des historiques techniques : ce qu'elle a effacé.
+export async function purgeTechnicalHistory(
+  referenceTime: Date,
+): Promise<{ cron_runs: number; join_attempts: number }> {
+  const { data, error } = await admin.rpc("purge_technical_history", {
+    reference_time: referenceTime.toISOString(),
+  });
+  if (error) throw error;
+  return data as { cron_runs: number; join_attempts: number };
+}
+
 export async function soireeOrderedAt(groupId: string): Promise<Date> {
   const { data, error } = await admin
     .from("groups")

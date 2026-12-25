@@ -718,6 +718,9 @@ isOneToOne: false
 "purge_soirees":
 { Args: { "reference_time"?: string }; Returns: number
                            },
+"purge_technical_history":
+{ Args: { "reference_time"?: string }; Returns: Json
+                           },
 "recipe_steps_are_valid":
 { Args: { "steps": (string)[] }; Returns: boolean
                            },

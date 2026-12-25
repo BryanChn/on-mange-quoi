@@ -77,7 +77,7 @@ Quand un prestataire traite des données hors de l'Union européenne, ce transfe
 | Réglages de notification | Avec ton compte ; « Me tenir au courant » d'un repas, quand tu le quittes |
 | Jeton de notification | Effacé à la déconnexion ou à la suppression du compte |
 | Suivi d'envoi d'une notification | Effacé dans l'heure qui suit l'envoi |
-| Tentatives de code de repas | Effacées avec ton compte |
+| Tentatives de code de repas | 2 jours au plus |
 | Signalements | Supprimés avec le foyer concerné ; ton nom en est retiré si tu supprimes ton compte |
 | Journaux techniques | Quelques jours au plus |
 | Rapports de plantage | 90 jours au plus |
